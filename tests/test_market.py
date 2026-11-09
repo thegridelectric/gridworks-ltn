@@ -4,9 +4,12 @@ slot is the current hour."""
 import json
 from pathlib import Path
 
+import pytest
+
 from gwltn.market import (
     answers_request,
     bid_from_recommendation,
+    latest_price_is_on_time,
     market_slot_name,
     slot_is_current,
 )
@@ -89,3 +92,21 @@ def test_the_bid_is_the_recommendations_curve_for_the_requests_slot() -> None:
         (10_000, 5_000),
     ]
     assert bid.quantity_unit is MarketQuantityUnit.AvgkW
+
+
+@pytest.mark.parametrize(
+    "seconds_after_slot_start, on_time",
+    [
+        (0, True),
+        (3, True),
+        (5, True),  # the window's last second
+        (6, False),
+        (7 * 60 + 3, False),  # inside the first five seconds of a later minute
+        (10 * 60 + 10, False),
+        (3600 - 1, False),
+    ],
+)
+def test_latest_price_is_on_time_only_in_the_first_seconds_of_the_slot(
+    seconds_after_slot_start: int, on_time: bool
+) -> None:
+    assert latest_price_is_on_time(START_S + seconds_after_slot_start) is on_time

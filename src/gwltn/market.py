@@ -34,6 +34,17 @@ def slot_is_current(slot_name: MarketSlotName, now_s: float) -> bool:
     return slot_start_s == int(now_s) - int(now_s) % MARKET_SLOT_S
 
 
+# The seconds after a slot starts within which the maker's latest.price
+# clears the bid for it; a later price is too late for the slot's contract.
+LATEST_PRICE_WINDOW_S = 5
+
+
+def latest_price_is_on_time(now_s: float) -> bool:
+    """Whether `now_s` is within the window after a slot start in which a
+    latest.price clears the bid."""
+    return now_s % MARKET_SLOT_S <= LATEST_PRICE_WINDOW_S
+
+
 def cleared_pair_index(
     pq_pairs: Sequence[PriceQuantityUnitless], price_x1000: int
 ) -> int:

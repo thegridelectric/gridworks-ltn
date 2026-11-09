@@ -58,9 +58,11 @@ from gwltn.flo_request import (
 )
 from gwltn.layout import LtnLayout, load_layout, load_operational_params
 from gwltn.market import (
+    LATEST_PRICE_WINDOW_S,
     answers_request,
     bid_from_recommendation,
     cleared_pair_index,
+    latest_price_is_on_time,
     slot_is_current,
 )
 from gwltn.names import (
@@ -797,12 +799,10 @@ class LtnActor(GridworksActor):
             self.log("Sent glitch for invalid bid timeframe and set latest bid to None")
             return
 
-        if (
-            datetime.now(self.timezone).minute != 0
-            and datetime.now(self.timezone).second <= 5
-        ):
+        if not latest_price_is_on_time(self.plant_clock.now()):
             self.log(
-                "The latest price was not received within the first 5 seconds of the hour. Abort."
+                f"The latest price was not received within the first "
+                f"{LATEST_PRICE_WINDOW_S} s of the slot. Abort."
             )
             return
 
