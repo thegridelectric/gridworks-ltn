@@ -66,8 +66,11 @@ types:
   electric.meter.device.type.gt: electric.meter.device.type.gt
   flo.optimal.path: flo.optimal.path
   flo.params: flo.params
+  flo.path.penalties.bruce: flo.path.penalties.bruce
+  flo.previous.run: flo.previous.run
   flo.recommendation: flo.recommendation
   flo.refusal: flo.refusal
+  flo.tank.store.path: flo.tank.store.path
   flo.tuning.alice: flo.tuning.alice
   flo.tuning.bruce: flo.tuning.bruce
   fsm.atomic.report: fsm.atomic.report

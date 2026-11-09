@@ -1,6 +1,6 @@
 metadata:
   generated_from: indexes/public_registry.yaml
-  generated_at: '2026-11-06T23:06:44Z'
+  generated_at: '2026-11-09T16:38:28Z'
   note: Transitive closure of initial_targets
 initial_targets:
 - gridworks.header:001
@@ -30,9 +30,10 @@ initial_targets:
 - slow.dispatch.contract:000
 - send.layout:001
 - flo.params:001
-- flo.recommendation:000
+- flo.recommendation:001
 - flo.refusal:000
 - flo.optimal.path:000
+- flo.previous.run:000
 - bid:000
 - price.quantity.unitless:001
 - latest.price:000
@@ -307,12 +308,21 @@ worklist:
     flo.params:
       '001':
         path: definitions/types/flo.params/001.yaml
-    flo.recommendation:
+    flo.path.penalties.bruce:
       '000':
-        path: definitions/types/flo.recommendation/000.yaml
+        path: definitions/types/flo.path.penalties.bruce/000.yaml
+    flo.previous.run:
+      '000':
+        path: definitions/types/flo.previous.run/000.yaml
+    flo.recommendation:
+      '001':
+        path: definitions/types/flo.recommendation/001.yaml
     flo.refusal:
       '000':
         path: definitions/types/flo.refusal/000.yaml
+    flo.tank.store.path:
+      '000':
+        path: definitions/types/flo.tank.store.path/000.yaml
     flo.tuning.alice:
       '000':
         path: definitions/types/flo.tuning.alice/000.yaml

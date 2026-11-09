@@ -1,7 +1,6 @@
 """The LTN's flo.params is built from the house's facts: the ops word, the
 layout's water store, the operating status and a live forecast."""
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +10,6 @@ from gwltn.flo_request import (
     MAX_HORIZON_HOURS,
     PRICE_MAX_USD_MWH,
     PRICE_MIN_USD_MWH,
-    PreviousRun,
     SeasonalFillForecast,
     StoreState,
     build_flo_params,
@@ -22,10 +20,17 @@ from gwltn.flo_request import (
     save_previous_run,
     seconds_to_slot_start,
 )
-from gwltn.sema.enums import SeasonalStorageMode, WeatherForecastFidelity
+from gwltn.sema.enums import (
+    MarketPriceUnit,
+    MarketQuantityUnit,
+    SeasonalStorageMode,
+    WeatherForecastFidelity,
+)
 from gwltn.sema.types import (
     FloOptimalPath,
+    FloPreviousRun,
     OperationalParams,
+    PriceQuantityUnitless,
     WaterStore,
     WeatherForecast,
     WeatherForecastBundleGt,
@@ -170,43 +175,44 @@ def test_the_buffers_energy_comes_off_the_first_hours() -> None:
     assert load_forecast_kwh(curve, weather, -1.0) == [3.5, 2.5, 2.5]
 
 
-def test_a_previous_run_is_handed_on() -> None:
-    path = FloOptimalPath(
-        start_unix_s=START_S - 3600,
-        step_duration_minutes=[60, 60],
-        hp_avg_w_list=[3000, 0],
-        store_wh_list=[20000, 18000],
+def previous_run() -> FloPreviousRun:
+    """A run from the slot before START_S that cleared at 3 kW."""
+    return FloPreviousRun(
+        path=FloOptimalPath(
+            start_unix_s=START_S - 3600,
+            step_duration_minutes=[60, 60],
+            hp_avg_w_list=[3000, 0],
+            store_wh_list=[20000, 18000],
+        ),
+        cleared_pair_index=1,
+        cleared_pair=PriceQuantityUnitless(price_x1000=150000, quantity_x1000=3000),
+        price_unit=MarketPriceUnit.USDPerMWh,
+        quantity_unit=MarketQuantityUnit.AvgkW,
+        next_slot_price_x1000=101500,
+        created_ms=(START_S - 3540) * 1000,
     )
-    params = build(previous=PreviousRun(path=path, elec_usd_mwh_now=101.5))
-    assert params.previous_optimal_path == path
+
+
+def test_a_previous_run_is_handed_on_in_the_requests_units() -> None:
+    run = previous_run()
+    params = build(previous=run)
+    assert params.previous_optimal_path == run.path
     assert params.previous_estimate_elec_usd_mwh_now == 101.5
 
 
 def test_a_previous_run_is_only_for_the_slot_its_first_step_ends_at() -> None:
-    path = FloOptimalPath(
-        start_unix_s=START_S - 3600,
-        step_duration_minutes=[60, 60],
-        hp_avg_w_list=[3000, 0],
-        store_wh_list=[20000, 18000],
-    )
-    run = PreviousRun(path=path, elec_usd_mwh_now=101.5)
+    run = previous_run()
     assert previous_run_for(run, START_S) == run
     assert previous_run_for(run, START_S + 3600) is None
     assert previous_run_for(None, START_S) is None
 
 
-def test_a_previous_run_survives_the_disk(tmp_path: Path) -> None:
-    path = FloOptimalPath(
-        start_unix_s=START_S - 3600,
-        step_duration_minutes=[60, 60],
-        hp_avg_w_list=[3000, 0],
-        store_wh_list=[20000, 18000],
-    )
-    run = PreviousRun(path=path, elec_usd_mwh_now=101.5)
+def test_a_previous_run_survives_the_disk_as_its_word(tmp_path: Path) -> None:
+    run = previous_run()
     file = tmp_path / "previous_run.json"
     assert load_previous_run(file) is None
     save_previous_run(file, run)
-    assert json.loads(file.read_text())["Path"]["TypeName"] == "flo.optimal.path"
+    assert FloPreviousRun.from_bytes(file.read_bytes()).type_name == "flo.previous.run"
     assert load_previous_run(file) == run
 
 

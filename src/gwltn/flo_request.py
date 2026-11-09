@@ -2,7 +2,6 @@
 facts (the ops word, the layout's water store, the operating status, the
 forecast and the store's measured state)."""
 
-import json
 from pathlib import Path
 from typing import NamedTuple, Optional, Sequence
 
@@ -12,8 +11,8 @@ from gwltn.market import MARKET_SLOT_S
 from gwltn.sema.enums import SeasonalStorageMode, WeatherForecastFidelity
 from gwltn.sema.property_format import LeftRightDot, UTCMilliseconds, UTCSeconds
 from gwltn.sema.types import (
-    FloOptimalPath,
     FloParams,
+    FloPreviousRun,
     HeatingCurve,
     OperationalParams,
     WaterStore,
@@ -76,49 +75,37 @@ def price_forecast_from(
     return PriceForecast(dp_usd_per_mwh=dp, lmp_usd_per_mwh=lmp)
 
 
-class PreviousRun(NamedTuple):
-    """The path the previous run's cleared price led to, with the price
-    that run forecast for the slot after it. No word states the pair yet;
-    a `flo.previous.run` word retires the file form below."""
-
-    path: FloOptimalPath
-    elec_usd_mwh_now: float
-
-    def ends_at(self) -> int:
-        """When the path's first step ends: the start of the slot the run
-        is the previous run for."""
-        return self.path.start_unix_s + self.path.step_duration_minutes[0] * 60
+def previous_run_ends_at(run: FloPreviousRun) -> int:
+    """When the run's path's first step ends: the start of the slot the run
+    is the previous run for."""
+    return run.path.start_unix_s + run.path.step_duration_minutes[0] * 60
 
 
 def previous_run_for(
-    run: Optional[PreviousRun], start_unix_s: int
-) -> Optional[PreviousRun]:
+    run: Optional[FloPreviousRun], start_unix_s: int
+) -> Optional[FloPreviousRun]:
     """The run when its first step ends at `start_unix_s`, else nothing: a
     run from any other slot is no previous run for this one."""
-    if run is None or run.ends_at() != start_unix_s:
+    if run is None or previous_run_ends_at(run) != start_unix_s:
         return None
     return run
 
 
-def save_previous_run(file: Path, run: PreviousRun) -> None:
-    """The run on disk, the path as its word."""
-    file.write_text(
-        json.dumps({
-            "Path": run.path.to_dict(),
-            "ElecUsdMwhNow": run.elec_usd_mwh_now,
-        })
-    )
+def previous_price_usd_mwh(run: FloPreviousRun) -> float:
+    """The run's next-slot price as the request states it: USD per MWh."""
+    return run.next_slot_price_x1000 / 1000
 
 
-def load_previous_run(file: Path) -> Optional[PreviousRun]:
+def save_previous_run(file: Path, run: FloPreviousRun) -> None:
+    """The run on disk as its word."""
+    file.write_bytes(run.to_bytes())
+
+
+def load_previous_run(file: Path) -> Optional[FloPreviousRun]:
     """The run saved by `save_previous_run`, or nothing when there is none."""
     if not file.exists():
         return None
-    data = json.loads(file.read_text())
-    return PreviousRun(
-        path=FloOptimalPath.from_dict(data["Path"]),
-        elec_usd_mwh_now=float(data["ElecUsdMwhNow"]),
-    )
+    return FloPreviousRun.from_bytes(file.read_bytes())
 
 
 def next_slot_start_s(now_s: float) -> int:
@@ -204,7 +191,7 @@ def build_flo_params(
     g_node_alias: LeftRightDot,
     start_unix_s: UTCSeconds,
     created_ms: UTCMilliseconds,
-    previous: Optional[PreviousRun] = None,
+    previous: Optional[FloPreviousRun] = None,
 ) -> FloParams:
     """The request for one run: the horizon is the shortest of what was
     asked, the cap, the forecast and the prices; the store modeled is the
@@ -260,7 +247,7 @@ def build_flo_params(
         price_max_usd_mwh=PRICE_MAX_USD_MWH,
         price_min_usd_mwh=PRICE_MIN_USD_MWH,
         previous_optimal_path=previous.path if previous else None,
-        previous_estimate_elec_usd_mwh_now=previous.elec_usd_mwh_now
+        previous_estimate_elec_usd_mwh_now=previous_price_usd_mwh(previous)
         if previous
         else None,
         tuning=ops.flo_tuning,

@@ -45,7 +45,6 @@ from gwltn.config import GwltnSettings
 from gwltn.contract_handler import LtnContractHandler
 from gwltn.data import LtnData
 from gwltn.flo_request import (
-    PreviousRun,
     PriceForecast,
     SeasonalFillForecast,
     StoreState,
@@ -92,6 +91,7 @@ from gwltn.sema.types import (
     Bid,
     FloOptimalPath,
     FloParams,
+    FloPreviousRun,
     FloRecommendation,
     FloRefusal,
     Glitch,
@@ -220,7 +220,7 @@ class LtnActor(GridworksActor):
         self.report_output_dir.mkdir(parents=True, exist_ok=True)
         self.recommendation: FloRecommendation | None = None
         self.previous_run_file = self.data_dir / "previous_run.json"
-        self.previous_run: PreviousRun | None = load_previous_run(
+        self.previous_run: FloPreviousRun | None = load_previous_run(
             self.previous_run_file
         )
         contract_logger = self.logger.getChild(LtnContractHandler.LOGGER_NAME)
@@ -833,9 +833,9 @@ class LtnActor(GridworksActor):
             self.log("Why am I here")
 
     def keep_cleared_path(self, cleared: int) -> None:
-        """The path the cleared pair leads to, with the price the request
-        forecast for the slot after it: saved as the next run's previous
-        run, and copied to the scada for the record."""
+        """The cleared pair, the path it leads to and the price the request
+        forecast for the slot after it, as one flo.previous.run: saved as
+        the next run's previous run, and sent to the scada for the record."""
         if self.recommendation is None or self.flo_params is None:
             self.log(
                 "No recommendation held for this slot; no previous run for the next"
@@ -848,15 +848,23 @@ class LtnActor(GridworksActor):
                 f"{self.flo_params.start_unix_s}; no previous run for the next"
             )
             return
-        self.previous_run = PreviousRun(
+        self.previous_run = FloPreviousRun(
             path=path,
-            elec_usd_mwh_now=float(
-                self.flo_params.lmp_usd_mwh_list[1]
-                + self.flo_params.dist_usd_mwh_list[1]
+            cleared_pair_index=cleared,
+            cleared_pair=self.recommendation.pq_pairs[cleared],
+            price_unit=self.recommendation.price_unit,
+            quantity_unit=self.recommendation.quantity_unit,
+            next_slot_price_x1000=round(
+                (
+                    self.flo_params.lmp_usd_mwh_list[1]
+                    + self.flo_params.dist_usd_mwh_list[1]
+                )
+                * 1000
             ),
+            created_ms=self.plant_clock.now_ms(),
         )
         save_previous_run(self.previous_run_file, self.previous_run)
-        self.send_to_scada(path)
+        self.send_to_scada(self.previous_run)
         self.log(
             f"Kept the cleared path: {path.hp_avg_w_list[:6]} W, store {path.store_wh_list[:6]} Wh"
         )

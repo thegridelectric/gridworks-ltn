@@ -77,7 +77,16 @@ types:
     '000':
       used_by:
       - flo.params:001
-      - flo.recommendation:000
+      - flo.previous.run:000
+      - flo.recommendation:001
+  flo.path.penalties.bruce:
+    '000':
+      used_by:
+      - flo.recommendation:001
+  flo.tank.store.path:
+    '000':
+      used_by:
+      - flo.recommendation:001
   flo.tuning.alice:
     '000':
       used_by:
@@ -333,7 +342,8 @@ types:
     '001':
       used_by:
       - bid:000
-      - flo.recommendation:000
+      - flo.previous.run:000
+      - flo.recommendation:001
   relay.control.config:
     '000':
       used_by:
@@ -580,13 +590,15 @@ enums:
     '000':
       used_by:
       - bid:000
-      - flo.recommendation:000
+      - flo.previous.run:000
+      - flo.recommendation:001
       - latest.price:000
   market.quantity.unit:
     '000':
       used_by:
       - bid:000
-      - flo.recommendation:000
+      - flo.previous.run:000
+      - flo.recommendation:001
   pico.board.variant:
     '000':
       used_by:
@@ -661,7 +673,7 @@ formats:
     - slow.contract.heartbeat:002
   git.commit:
     used_by:
-    - flo.recommendation:000
+    - flo.recommendation:001
     - gw.scada.commit:000
   handle.name:
     used_by:
@@ -681,7 +693,7 @@ formats:
     - data.channel.gt:004
     - derived.channel.gt:003
     - flo.params:001
-    - flo.recommendation:000
+    - flo.recommendation:001
     - flo.refusal:000
     - fsm.atomic.report:001
     - g.node.gt:006
@@ -729,7 +741,7 @@ formats:
     - latest.price:000
   non.empty.string:
     used_by:
-    - flo.recommendation:000
+    - flo.recommendation:001
     - flo.refusal:000
     - gw.weather.channel.gt:002
     - gw.weather.forecast.bundle.gt:002
@@ -738,6 +750,7 @@ formats:
     - relay.control.config:000
   non.negative.int:
     used_by:
+    - flo.previous.run:000
     - flo.tuning.bruce:001
     - gw.native.gpio.pin:000
     - gw.operational.params:000
@@ -808,6 +821,7 @@ formats:
     - electric.meter.device.type.gt:000
     - flo.optimal.path:000
     - flo.params:001
+    - flo.tank.store.path:000
     - flo.tuning.bruce:001
     - gw.nolan.family.params:000
     - gw.operational.params:000
@@ -884,7 +898,8 @@ formats:
     used_by:
     - channel.readings:002
     - flo.params:001
-    - flo.recommendation:000
+    - flo.previous.run:000
+    - flo.recommendation:001
     - flo.refusal:000
     - fsm.atomic.report:001
     - glitch:000

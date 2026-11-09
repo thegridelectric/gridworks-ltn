@@ -68,10 +68,12 @@ initial_targets:
     flo.params:
       versions: ["001"]
     flo.recommendation:
-      versions: ["000"]
+      versions: ["001"]
     flo.refusal:
       versions: ["000"]
     flo.optimal.path:
+      versions: ["000"]
+    flo.previous.run:
       versions: ["000"]
     bid:
       versions: ["000"]
