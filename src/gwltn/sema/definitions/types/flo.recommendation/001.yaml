@@ -138,6 +138,8 @@ examples:
           "BottomFList": [100, 100, 100],
           "Thermocline1List": [6, 4, 6],
           "Thermocline2List": [9, 7, 9],
+          "EmptyStoreWh": 20000,
+          "FullStoreWh": 45000,
           "TypeName": "flo.tank.store.path",
           "Version": "000"
         },
@@ -148,6 +150,8 @@ examples:
           "BottomFList": [100, 100, 101],
           "Thermocline1List": [8, 6, 8],
           "Thermocline2List": [11, 9, 10],
+          "EmptyStoreWh": 20000,
+          "FullStoreWh": 45000,
           "TypeName": "flo.tank.store.path",
           "Version": "000"
         }
@@ -158,6 +162,8 @@ examples:
           "StabilityPenaltyUsdList": [0.0, 0.0, 0.0],
           "ShortCyclePenaltyUsdList": [0.0, 0.0, 0.0],
           "TerminalCostUsd": 2.14,
+          "TerminalCostEmptyStoreUsd": 5.6,
+          "PathCostUsd": 9.1,
           "TypeName": "flo.path.penalties.bruce",
           "Version": "000"
         },
@@ -166,6 +172,8 @@ examples:
           "StabilityPenaltyUsdList": [0.0, 0.15, 0.0],
           "ShortCyclePenaltyUsdList": [0.0, 0.0, 0.0],
           "TerminalCostUsd": 1.87,
+          "TerminalCostEmptyStoreUsd": 5.6,
+          "PathCostUsd": 8.3,
           "TypeName": "flo.path.penalties.bruce",
           "Version": "000"
         }

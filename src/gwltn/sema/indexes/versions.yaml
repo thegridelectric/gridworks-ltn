@@ -134,7 +134,7 @@ types:
     versioning_strategy: "literal"
     versions:
       "000":
-        summary: "RswtPenaltyUsdList, StabilityPenaltyUsdList, ShortCyclePenaltyUsdList (USD per step), TerminalCostUsd; axiom PenaltyListLengths."
+        summary: "RswtPenaltyUsdList, StabilityPenaltyUsdList, ShortCyclePenaltyUsdList (USD per step), TerminalCostUsd, TerminalCostEmptyStoreUsd, PathCostUsd; axioms PenaltyListLengths, TerminalCostBound."
 
   flo.previous.run:
     latest_version: "000"
@@ -164,7 +164,7 @@ types:
     versioning_strategy: "literal"
     versions:
       "000":
-        summary: "StoreLayers, TopFList, MiddleFList, BottomFList (F), Thermocline1List, Thermocline2List (layer index from the top); axioms StepListLengths, ThermoclinesWithinTheStore."
+        summary: "StoreLayers, TopFList, MiddleFList, BottomFList (F), Thermocline1List, Thermocline2List (layer index from the top), EmptyStoreWh, FullStoreWh; axioms StepListLengths, ThermoclinesWithinTheStore, EmptyBelowFull."
 
   flo.tuning.alice:
     latest_version: "000"

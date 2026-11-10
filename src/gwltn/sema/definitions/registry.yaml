@@ -1,6 +1,6 @@
 metadata:
   registry_version: "1.0"
-  last_updated: "2026-11-09T15:40:00Z"
+  last_updated: "2026-11-10T12:25:00Z"
   maintainer: "gridworks-energy"
 
 formats:
@@ -1044,9 +1044,9 @@ types:
     versions:
       "000":
         schema_url: "https://schemas.electricity.works/types/flo.path.penalties.bruce/000"
-        created: "2026-11-09T15:40:00Z"
-        status: "staging"
-        summary: "RswtPenaltyUsdList, StabilityPenaltyUsdList, ShortCyclePenaltyUsdList (USD per step), TerminalCostUsd; axiom PenaltyListLengths."
+        created: "2026-11-09T20:20:00Z"
+        status: "published"
+        summary: "RswtPenaltyUsdList, StabilityPenaltyUsdList, ShortCyclePenaltyUsdList (USD per step), TerminalCostUsd, TerminalCostEmptyStoreUsd, PathCostUsd; axioms PenaltyListLengths, TerminalCostBound."
         direct_dependencies:
           structural: []
 
@@ -1060,7 +1060,7 @@ types:
       "000":
         schema_url: "https://schemas.electricity.works/types/flo.previous.run/000"
         created: "2026-11-09T15:40:00Z"
-        status: "staging"
+        status: "published"
         summary: "Path (flo.optimal.path), ClearedPairIndex, ClearedPair with PriceUnit and QuantityUnit, NextSlotPriceX1000, CreatedMs; axiom PathStartsAtTheBid."
         direct_dependencies:
           structural:
@@ -1080,8 +1080,8 @@ types:
     versions:
       "001":
         schema_url: "https://schemas.electricity.works/types/flo.recommendation/001"
-        created: "2026-11-09T15:40:00Z"
-        status: "staging"
+        created: "2026-11-09T20:20:00Z"
+        status: "published"
         summary: "- StoreStateList: add (optional, oneOf flo.tank.store.path) - PathPenaltiesList: add (optional, oneOf flo.path.penalties.bruce)"
         direct_dependencies:
           structural:
@@ -1125,9 +1125,9 @@ types:
     versions:
       "000":
         schema_url: "https://schemas.electricity.works/types/flo.tank.store.path/000"
-        created: "2026-11-09T15:40:00Z"
-        status: "staging"
-        summary: "StoreLayers, TopFList, MiddleFList, BottomFList (F), Thermocline1List, Thermocline2List (layer index from the top); axioms StepListLengths, ThermoclinesWithinTheStore."
+        created: "2026-11-09T20:20:00Z"
+        status: "published"
+        summary: "StoreLayers, TopFList, MiddleFList, BottomFList (F), Thermocline1List, Thermocline2List (layer index from the top), EmptyStoreWh, FullStoreWh; axioms StepListLengths, ThermoclinesWithinTheStore, EmptyBelowFull."
         direct_dependencies:
           structural:
             - "positive.int"

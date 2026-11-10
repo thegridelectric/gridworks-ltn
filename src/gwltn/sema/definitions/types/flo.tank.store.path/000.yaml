@@ -58,6 +58,19 @@ properties:
       The last layer of the middle band at the end of each step, as a
       layer index counted from the top.
 
+  EmptyStoreWh:
+    type: integer
+    description: >
+      The store's energy with every layer at 70 degrees Fahrenheit, in
+      watt-hours, measured from the same zero as the path's StoreWhList.
+
+  FullStoreWh:
+    type: integer
+    description: >
+      The store's energy with every layer at the maximum tank temperature,
+      in watt-hours, measured from the same zero as the path's
+      StoreWhList.
+
   TypeName:
     const: "flo.tank.store.path"
 
@@ -71,6 +84,8 @@ required:
   - BottomFList
   - Thermocline1List
   - Thermocline2List
+  - EmptyStoreWh
+  - FullStoreWh
   - TypeName
   - Version
 
@@ -85,6 +100,8 @@ examples:
       "BottomFList": [100, 100, 101],
       "Thermocline1List": [8, 6, 8],
       "Thermocline2List": [11, 9, 10],
+      "EmptyStoreWh": 20000,
+      "FullStoreWh": 45000,
       "TypeName": "flo.tank.store.path",
       "Version": "000"
     }
@@ -103,3 +120,7 @@ x-gridworks:
         For every step, Thermocline1List[i] SHALL be at most
         Thermocline2List[i], and Thermocline2List[i] SHALL be at most
         StoreLayers.
+    - number: 3
+      name: "EmptyBelowFull"
+      statement: >
+        EmptyStoreWh SHALL be less than FullStoreWh.

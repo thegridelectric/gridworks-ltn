@@ -1,6 +1,6 @@
 metadata:
   generated_from: indexes/public_registry.yaml
-  generated_at: '2026-11-09T16:38:28Z'
+  generated_at: '2026-11-10T12:43:40Z'
   note: Transitive closure of initial_targets
 initial_targets:
 - gridworks.header:001

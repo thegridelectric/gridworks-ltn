@@ -42,6 +42,18 @@ properties:
       The cost the optimizer assigned to the store's state at the end of
       the horizon, in USD.
 
+  TerminalCostEmptyStoreUsd:
+    type: number
+    description: >
+      The cost the optimizer would assign at the end of the horizon to a
+      store with no usable energy, in USD.
+
+  PathCostUsd:
+    type: number
+    description: >
+      The optimizer's total cost of the path, in USD: the electricity cost
+      of every step, the penalties and the terminal cost.
+
   TypeName:
     const: "flo.path.penalties.bruce"
 
@@ -53,6 +65,8 @@ required:
   - StabilityPenaltyUsdList
   - ShortCyclePenaltyUsdList
   - TerminalCostUsd
+  - TerminalCostEmptyStoreUsd
+  - PathCostUsd
   - TypeName
   - Version
 
@@ -65,6 +79,8 @@ examples:
       "StabilityPenaltyUsdList": [0.0, 0.15, 0.0],
       "ShortCyclePenaltyUsdList": [0.0, 0.0, 0.0],
       "TerminalCostUsd": 1.87,
+      "TerminalCostEmptyStoreUsd": 5.6,
+      "PathCostUsd": 8.3,
       "TypeName": "flo.path.penalties.bruce",
       "Version": "000"
     }
@@ -77,3 +93,7 @@ x-gridworks:
       statement: >
         RswtPenaltyUsdList, StabilityPenaltyUsdList and
         ShortCyclePenaltyUsdList SHALL have the same length.
+    - number: 2
+      name: "TerminalCostBound"
+      statement: >
+        TerminalCostUsd SHALL be at most TerminalCostEmptyStoreUsd.

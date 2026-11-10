@@ -89,7 +89,9 @@
         9,
         7,
         9
-      ]
+      ],
+      "EmptyStoreWh": 20000,
+      "FullStoreWh": 45000
     },
     {
       "TypeName": "flo.tank.store.path",
@@ -119,7 +121,9 @@
         11,
         9,
         10
-      ]
+      ],
+      "EmptyStoreWh": 20000,
+      "FullStoreWh": 45000
     }
   ],
   "PathPenaltiesList": [
@@ -141,7 +145,9 @@
         0.0,
         0.0
       ],
-      "TerminalCostUsd": 2.14
+      "TerminalCostUsd": 2.14,
+      "TerminalCostEmptyStoreUsd": 5.6,
+      "PathCostUsd": 9.1
     },
     {
       "TypeName": "flo.path.penalties.bruce",
@@ -161,7 +167,9 @@
         0.0,
         0.0
       ],
-      "TerminalCostUsd": 1.87
+      "TerminalCostUsd": 1.87,
+      "TerminalCostEmptyStoreUsd": 5.6,
+      "PathCostUsd": 8.3
     }
   ],
   "FloName": "bruce",
