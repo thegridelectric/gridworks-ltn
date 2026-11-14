@@ -15,6 +15,7 @@ from gwltn.sema.types import (
     FloPreviousRun,
     HeatingCurve,
     OperationalParams,
+    PriceForecast,
     WaterStore,
 )
 from gwltn.weather_source import FORECAST_HOURS, ForecastPair, HourlyForecast
@@ -45,34 +46,21 @@ class StoreState(NamedTuple):
     hp_on: bool
 
 
-class PriceForecast(NamedTuple):
-    """The hourly price forecast the request is built on, each list one
-    value per hour from the coming slot, in USD/MWh. Missing word: the
-    price service's forecast word, decoded instead of this."""
-
-    dp_usd_per_mwh: list[float]
-    lmp_usd_per_mwh: list[float]
+class PriceForecastMissesSlot(ValueError):
+    """The price forecast has no slot starting when the request does, so the
+    LTN runs no FLO on it."""
 
 
-def price_forecast_from(
-    timestamps: Sequence[float],
-    dp_usd_per_mwh: Sequence[float],
-    lmp_usd_per_mwh: Sequence[float],
-    now_s: float,
-) -> PriceForecast:
-    """The next FORECAST_HOURS hours of a saved forecast as seen at `now_s`:
-    hours already begun are dropped, and a forecast that ends early is
-    extended by repeating its last hour."""
-    keep = [i for i, t in enumerate(timestamps) if t > now_s]
-    if not keep:
-        raise ValueError("No forecasts available for the next hours!")
-    dp = [dp_usd_per_mwh[i] for i in keep]
-    lmp = [lmp_usd_per_mwh[i] for i in keep]
-    short = FORECAST_HOURS - len(keep)
-    if short > 0:
-        dp = dp + [dp[-1]] * short
-        lmp = lmp + [lmp[-1]] * short
-    return PriceForecast(dp_usd_per_mwh=dp, lmp_usd_per_mwh=lmp)
+def price_usd_mwh_from(prices: PriceForecast, start_unix_s: int) -> list[float]:
+    """The forecast's prices in USD/MWh from the slot that starts at
+    `start_unix_s` to the forecast's end, one per hourly step."""
+    if start_unix_s not in prices.slot_start_s:
+        raise PriceForecastMissesSlot(
+            f"Price forecast {prices.forecast_uid} has no slot starting at {start_unix_s}; "
+            f"its slots run {prices.slot_start_s[0]} to {prices.slot_start_s[-1]}."
+        )
+    first = prices.slot_start_s.index(start_unix_s)
+    return [x / 1000 for x in prices.price_x1000_list[first:]]
 
 
 def previous_run_ends_at(run: FloPreviousRun) -> int:
@@ -184,8 +172,7 @@ def build_flo_params(
     forecast: ForecastPair,
     now_s: float,
     horizon_hours: int,
-    lmp_usd_mwh: Sequence[float],
-    dist_usd_mwh: Sequence[float],
+    prices: PriceForecast,
     store: StoreState,
     buffer_available_kwh: float,
     g_node_alias: LeftRightDot,
@@ -197,12 +184,12 @@ def build_flo_params(
     asked, the cap, the forecast and the prices; the store modeled is the
     whole store in AllTanks and one tank in BufferOnly."""
     weather = live_forecast(forecast).next_hours(FORECAST_HOURS, now_s)
+    price_usd_mwh = price_usd_mwh_from(prices, start_unix_s)
     horizon = min(
         horizon_hours,
         MAX_HORIZON_HOURS,
         len(weather.time),
-        len(lmp_usd_mwh),
-        len(dist_usd_mwh),
+        len(price_usd_mwh),
     )
     weather = HourlyForecast(
         time=weather.time[:horizon],
@@ -220,12 +207,12 @@ def build_flo_params(
         created_ms=created_ms,
         start_unix_s=start_unix_s,
         step_duration_minutes=[STEP_MINUTES] * horizon,
-        lmp_usd_mwh_list=[float(p) for p in lmp_usd_mwh[:horizon]],
-        dist_usd_mwh_list=[float(p) for p in dist_usd_mwh[:horizon]],
+        price_usd_mwh_list=price_usd_mwh[:horizon],
         oat_f_list=[float(t) for t in weather.oat_f],
         load_kwh_list=load,
         rswt_f_list=rswt_forecast_f(ops.heating_curve, load),
         weather_forecast_id=forecast.message.forecast_uid,
+        price_forecast_id=prices.forecast_uid,
         seasonal_storage_mode=storage_mode,
         tanks_modeled=tanks_modeled,
         gallons_per_tank=water_store.gallons_per_tank,

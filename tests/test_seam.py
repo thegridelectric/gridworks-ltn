@@ -152,7 +152,7 @@ def refusal(alias: str, start_s: int) -> FloRefusal:
 
 def held_request(alias: str, start_s: int) -> FloParams:
     """The sample flo.params, re-addressed to this bidder and slot."""
-    sample = Path(__file__).parents[1] / "src/gwltn/sema/samples/flo.params.001.json"
+    sample = Path(__file__).parents[1] / "src/gwltn/sema/samples/flo.params.002.json"
     d = json.loads(sample.read_text())
     d["GNodeAlias"] = alias
     d["StartUnixS"] = start_s

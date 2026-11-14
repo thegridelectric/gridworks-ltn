@@ -10,6 +10,7 @@ from gwltn.flo_request import (
     MAX_HORIZON_HOURS,
     PRICE_MAX_USD_MWH,
     PRICE_MIN_USD_MWH,
+    PriceForecastMissesSlot,
     SeasonalFillForecast,
     StoreState,
     build_flo_params,
@@ -22,6 +23,7 @@ from gwltn.flo_request import (
 )
 from gwltn.sema.enums import (
     MarketPriceUnit,
+    MarketProductName,
     MarketQuantityUnit,
     SeasonalStorageMode,
     WeatherForecastFidelity,
@@ -30,6 +32,7 @@ from gwltn.sema.types import (
     FloOptimalPath,
     FloPreviousRun,
     OperationalParams,
+    PriceForecast,
     PriceQuantityUnitless,
     WaterStore,
     WeatherForecast,
@@ -51,6 +54,19 @@ STORE = StoreState(
     thermocline2=5,
     hp_on=False,
 )
+
+
+def price_forecast(hours: int = HORIZON, first_slot_s: int = START_S) -> PriceForecast:
+    return PriceForecast(
+        from_g_node_alias="d1.price",
+        market_maker_alias="d1.isone.ct.newhaven",
+        product_name=MarketProductName.rt60gate5,
+        forecast_uid="0b6f4c1e-5a3d-4e9b-8f27-6c1d2e3f4a5b",
+        created_ms=NOW_S * 1000,
+        slot_start_s=[first_slot_s + i * 3600 for i in range(hours)],
+        price_unit=MarketPriceUnit.USDPerMWh,
+        price_x1000_list=[100_000 + 1000 * i for i in range(hours)],
+    )
 
 
 def ops() -> OperationalParams:
@@ -80,8 +96,6 @@ def build(**overrides):
         forecast=live_pair(),
         now_s=NOW_S,
         horizon_hours=HORIZON,
-        lmp_usd_mwh=[40.0 + i for i in range(HORIZON)],
-        dist_usd_mwh=[60.0] * HORIZON,
         store=STORE,
         buffer_available_kwh=0.0,
         g_node_alias=ALIAS,
@@ -89,6 +103,8 @@ def build(**overrides):
         created_ms=NOW_S * 1000,
     )
     kwargs.update(overrides)
+    if "prices" not in kwargs:
+        kwargs["prices"] = price_forecast(first_slot_s=kwargs["start_unix_s"])
     return build_flo_params(**kwargs)
 
 
@@ -125,7 +141,9 @@ def test_the_request_is_the_houses_facts() -> None:
     )
     assert params.step_duration_minutes == [60] * HORIZON
     assert params.oat_f_list == pair.next_hours(HORIZON, NOW_S).oat_f
-    assert params.lmp_usd_mwh_list[0] == 40.0 and params.dist_usd_mwh_list[-1] == 60.0
+    assert params.price_usd_mwh_list[0] == 100.0
+    assert params.price_usd_mwh_list[-1] == 100.0 + HORIZON - 1
+    assert params.price_forecast_id == price_forecast().forecast_uid
     assert len(params.load_kwh_list) == len(params.rswt_f_list) == HORIZON
     assert (
         params.initial_top_temp_f,
@@ -150,8 +168,21 @@ def test_buffer_only_models_one_tank() -> None:
 
 def test_the_horizon_is_the_shortest_of_asked_cap_forecast_and_prices() -> None:
     assert len(build(horizon_hours=96).step_duration_minutes) == MAX_HORIZON_HOURS
-    assert len(build(lmp_usd_mwh=[40.0] * 10).step_duration_minutes) == 10
+    assert len(build(prices=price_forecast(hours=10)).step_duration_minutes) == 10
     assert len(build(horizon_hours=6).oat_f_list) == 6
+
+
+def test_the_prices_start_at_the_requests_slot() -> None:
+    params = build(
+        prices=price_forecast(hours=HORIZON + 2, first_slot_s=START_S - 2 * 3600)
+    )
+    assert params.price_usd_mwh_list[0] == 102.0
+    assert len(params.price_usd_mwh_list) == HORIZON
+
+
+def test_a_forecast_without_the_requests_slot_is_refused() -> None:
+    with pytest.raises(PriceForecastMissesSlot, match="no slot starting at"):
+        build(prices=price_forecast(first_slot_s=START_S + 3600))
 
 
 def test_a_seasonal_fill_is_refused() -> None:

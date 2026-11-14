@@ -1,6 +1,6 @@
 metadata:
   generated_from: indexes/public_registry.yaml
-  generated_at: '2026-11-10T12:43:40Z'
+  generated_at: '2026-11-14T14:31:58Z'
   note: Transitive closure of initial_targets
 initial_targets:
 - gridworks.header:001
@@ -29,7 +29,8 @@ initial_targets:
 - slow.contract.rejection:000
 - slow.dispatch.contract:000
 - send.layout:001
-- flo.params:001
+- flo.params:002
+- gw.price.forecast:000
 - flo.recommendation:001
 - flo.refusal:000
 - flo.optimal.path:000
@@ -143,8 +144,8 @@ worklist:
       '000':
         path: definitions/enums/gw.g.node.class/000.yaml
     gw.market.product.name:
-      '000':
-        path: definitions/enums/gw.market.product.name/000.yaml
+      '001':
+        path: definitions/enums/gw.market.product.name/001.yaml
     gw.primary.flow.source:
       '000':
         path: definitions/enums/gw.primary.flow.source/000.yaml
@@ -306,8 +307,8 @@ worklist:
       '000':
         path: definitions/types/flo.optimal.path/000.yaml
     flo.params:
-      '001':
-        path: definitions/types/flo.params/001.yaml
+      '002':
+        path: definitions/types/flo.params/002.yaml
     flo.path.penalties.bruce:
       '000':
         path: definitions/types/flo.path.penalties.bruce/000.yaml
@@ -413,6 +414,9 @@ worklist:
     gw.operational.params:
       '000':
         path: definitions/types/gw.operational.params/000.yaml
+    gw.price.forecast:
+      '000':
+        path: definitions/types/gw.price.forecast/000.yaml
     gw.scada.commit:
       '000':
         path: definitions/types/gw.scada.commit/000.yaml

@@ -24,7 +24,6 @@ are safe from any thread.
 from __future__ import annotations
 
 import asyncio
-import csv
 import json
 import threading
 from datetime import datetime
@@ -45,14 +44,13 @@ from gwltn.config import GwltnSettings
 from gwltn.contract_handler import LtnContractHandler
 from gwltn.data import LtnData
 from gwltn.flo_request import (
-    PriceForecast,
+    PriceForecastMissesSlot,
     SeasonalFillForecast,
     StoreState,
     build_flo_params,
     load_previous_run,
     next_slot_start_s,
     previous_run_for,
-    price_forecast_from,
     save_previous_run,
     seconds_to_slot_start,
 )
@@ -111,6 +109,7 @@ from gwltn.sema.types import (
     MachineStates,
     OperationalParams,
     PowerWatts,
+    PriceForecast,
     Report,
     ReportEvent,
     SendLayout,
@@ -126,6 +125,11 @@ from gwltn.words import NoNewContractWarning, SendSnap
 
 # The scada's link layer pings its peer every 60 s and expects the same.
 PING_S = 60.0
+# The price service's route for the LTN; the MarketMaker's own forecast
+# route retires it. The kept copy is the word's bytes, read when the
+# service cannot be reached.
+PRICE_FORECAST_URL = "https://price-service.electricity.works/hw1-isone-me-versant-keene-ps/gw0-price-forecast"
+PRICE_FORECAST_FILE = "latest-gw.price.forecast-000.json"
 LATEST_PRICE_TYPE = LatestPrice.type_name_value()
 BID_TYPE = Bid.type_name_value()
 FLO_REQUEST_TYPE = FloParams.type_name_value()
@@ -742,8 +746,7 @@ class LtnActor(GridworksActor):
                 forecast=self.weather_forecast,
                 now_s=self.plant_clock.now(),
                 horizon_hours=self.flo_horizon_hours,
-                lmp_usd_mwh=self.price_forecast.lmp_usd_per_mwh,
-                dist_usd_mwh=self.price_forecast.dp_usd_per_mwh,
+                prices=self.price_forecast,
                 store=StoreState(t, m, b, th1, th2, hp_on=not self.hp_is_off),
                 buffer_available_kwh=buffer_available_kwh,
                 g_node_alias=self.alias,
@@ -751,7 +754,7 @@ class LtnActor(GridworksActor):
                 created_ms=self.plant_clock.now_ms(),
                 previous=previous_run_for(self.previous_run, slot_start_s),
             )
-        except SeasonalFillForecast as e:
+        except (SeasonalFillForecast, PriceForecastMissesSlot) as e:
             self.log(f"Not running flo - {e}")
             return
         self.log(f"FloParams:\n {self.flo_params.to_bytes().decode()}\n")
@@ -854,13 +857,7 @@ class LtnActor(GridworksActor):
             cleared_pair=self.recommendation.pq_pairs[cleared],
             price_unit=self.recommendation.price_unit,
             quantity_unit=self.recommendation.quantity_unit,
-            next_slot_price_x1000=round(
-                (
-                    self.flo_params.lmp_usd_mwh_list[1]
-                    + self.flo_params.dist_usd_mwh_list[1]
-                )
-                * 1000
-            ),
+            next_slot_price_x1000=round(self.flo_params.price_usd_mwh_list[1] * 1000),
             created_ms=self.plant_clock.now_ms(),
         )
         save_previous_run(self.previous_run_file, self.previous_run)
@@ -1224,78 +1221,35 @@ class LtnActor(GridworksActor):
         self.weather_forecast = await self.weather_source.forecast(session)
 
     async def get_price_forecast(self) -> None:
-        """Updates self.price_forecast for the start of next hour. All in USD/MWh"""
-        prices_file = self.data_dir / "price_forecast.csv"
+        """The price service's forecast, decoded as the word it serves and
+        kept in the data dir; the kept copy when the service cannot be
+        reached."""
+        kept = self.data_dir / PRICE_FORECAST_FILE
         try:
-            # Get price forecast from the price service API
-            url = "https://price-service.electricity.works/hw1-isone-me-versant-keene-ps/gw0-price-forecast"
             async with httpx.AsyncClient() as client:
-                response = await client.get(url)
-                if response.status_code == 200:
-                    self.log(
-                        "Successfully received price forecast from the price service API"
-                    )
-                    data = response.json()
-                    self.price_forecast = PriceForecast(
-                        dp_usd_per_mwh=data["DistList"],
-                        lmp_usd_per_mwh=data["LmpList"],
-                    )
-                    # Save price forecast to a local CSV file
-                    # Check if current hour's data exists in the existing file
-                    current_hour_row = None
-                    if prices_file.exists():
-                        current_hour_timestamp = data["HourStartS"][0] - 3600
-                        with open(prices_file, "r", newline="") as f:
-                            reader = csv.reader(f)
-                            next(reader)  # skip the header row
-                            for row in reader:
-                                if float(row[0]) == current_hour_timestamp:
-                                    current_hour_row = row
-                                    break
-                    # Write the new file
-                    with open(prices_file, "w", newline="") as f:
-                        writer = csv.writer(f)
-                        writer.writerow(["HourStartS", "DistList", "LmpList"])
-                        if current_hour_row:
-                            writer.writerow(current_hour_row)
-                        for i in range(len(data["DistList"])):
-                            writer.writerow([
-                                data["HourStartS"][i],
-                                data["DistList"][i],
-                                data["LmpList"][i],
-                            ])
-                    self.log(f"Saved price forecast to {prices_file}")
-                else:
-                    raise Exception(
-                        f"Failed to receive price forecast from API, status code: {response.status_code}"
-                    )
-
+                response = await client.get(PRICE_FORECAST_URL)
+            if response.status_code != 200:
+                raise ValueError(f"status code {response.status_code}")
+            self.price_forecast = PriceForecast.from_bytes(response.content)
+            kept.write_bytes(response.content)
+            self.log(
+                f"Received price forecast {self.price_forecast.forecast_uid} from the "
+                f"price service; kept at {kept}"
+            )
         except Exception as e:
             self.log(
-                f"FAILED to receive price forecast from the price service API and/or to save it to a local CSV: {e}"
+                f"FAILED to receive a price forecast from the price service: {e}. "
+                "Reading the kept copy."
             )
-            self.log("Trying to read price forecast from the local CSV file")
             try:
-                # Read the local CSV file with the latest received price forecast
-                with open(prices_file, mode="r", newline="") as file:
-                    reader = csv.reader(file)
-                    next(reader)
-                    rows = list(reader)
-                timestamps = [float(row[0]) for row in rows]
-                dist_usd_mwh = [float(row[1]) for row in rows]
-                lmp_usd_mwh = [float(row[2]) for row in rows]
-
-                self.price_forecast = price_forecast_from(
-                    timestamps, dist_usd_mwh, lmp_usd_mwh, self.plant_clock.now()
-                )
-                self.log("Successfully read price forecast from local CSV.")
-
-            except Exception as e:
+                self.price_forecast = PriceForecast.from_bytes(kept.read_bytes())
                 self.log(
-                    f"Could not get a price forecast from the local CSV file: {e}."
+                    f"Read the kept price forecast {self.price_forecast.forecast_uid}"
                 )
+            except Exception as kept_e:
+                self.log(f"Could not read the kept price forecast: {kept_e}")
                 await self.send_glitch(
-                    f"Failed to read price forecast from local CSV file: {e}",
+                    f"Failed to read the kept price forecast: {kept_e}",
                     log_level=LogLevel.Error,
                 )
 

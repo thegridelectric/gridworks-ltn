@@ -6,10 +6,10 @@
 # through dependencies. The layout and operational-params words are
 # staging, so the build allows staged words.
 #
-# Local class names drop a leading gw1./gw2./gw. segment, as the scada's do.
+# Local class names drop a leading gw0./gw1./gw2./gw. segment.
 
 local_names:
-  strip_prefixes: [gw1, gw2, gw]
+  strip_prefixes: [gw0, gw1, gw2, gw]
 
 initial_targets:
   types:
@@ -66,7 +66,9 @@ initial_targets:
     send.layout:
       versions: ["001"]
     flo.params:
-      versions: ["001"]
+      versions: ["002"]
+    gw.price.forecast:
+      versions: ["000"]
     flo.recommendation:
       versions: ["001"]
     flo.refusal:

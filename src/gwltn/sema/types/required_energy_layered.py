@@ -2,7 +2,7 @@ from typing import Literal
 from gwltn.sema.base import SemaType
 
 
-class Gw0RequiredEnergyLayered(SemaType):
+class RequiredEnergyLayered(SemaType):
     """Sema: https://schemas.electricity.works/types/gw0.required.energy.layered/000"""
 
     type_name: Literal["gw0.required.energy.layered"] = "gw0.required.energy.layered"

@@ -104,6 +104,7 @@ types:
   gw.nolan.family.params: nolan.family.params
   gw.nolan.layout: nolan.layout
   gw.operational.params: operational.params
+  gw.price.forecast: price.forecast
   gw.scada.commit: scada.commit
   gw.state.machine: state.machine
   gw.tou.tariff: tou.tariff
@@ -116,8 +117,8 @@ types:
   gw.weather.forecast.channel.gt: weather.forecast.channel.gt
   gw.weather.forecast.series: weather.forecast.series
   gw.weather.seasonal.template.gt: weather.seasonal.template.gt
-  gw0.required.energy.layered: gw0.required.energy.layered
-  gw0.usable.energy.layered: gw0.usable.energy.layered
+  gw0.required.energy.layered: required.energy.layered
+  gw0.usable.energy.layered: usable.energy.layered
   gw1.hvac.zone: hvac.zone
   gw1.scada.device.type.gt: scada.device.type.gt
   gw1.unit.quantity.projection: unit.quantity.projection
