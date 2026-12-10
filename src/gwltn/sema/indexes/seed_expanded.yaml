@@ -1,6 +1,6 @@
 metadata:
   generated_from: indexes/public_registry.yaml
-  generated_at: '2026-11-14T14:31:58Z'
+  generated_at: '2026-12-10T00:30:48Z'
   note: Transitive closure of initial_targets
 initial_targets:
 - gridworks.header:001
@@ -14,7 +14,7 @@ initial_targets:
 - gridworks.event.comm.mqtt.fully.subscribed:001
 - gridworks.event.comm.peer.active:001
 - gridworks.event.comm.response.timeout:001
-- layout.lite:013
+- layout.lite:015
 - ta.deed:000
 - gw.house.operating.status:000
 - gw.scada.commit:000
@@ -29,7 +29,7 @@ initial_targets:
 - slow.contract.rejection:000
 - slow.dispatch.contract:000
 - send.layout:001
-- flo.params:002
+- flo.params:005
 - gw.price.forecast:000
 - flo.recommendation:001
 - flo.refusal:000
@@ -77,8 +77,12 @@ worklist:
       path: definitions/formats/handle.name.yaml
     hh.mm:
       path: definitions/formats/hh.mm.yaml
+    https.url:
+      path: definitions/formats/https.url.yaml
     iana.timezone.str:
       path: definitions/formats/iana.timezone.str.yaml
+    iso.date:
+      path: definitions/formats/iso.date.yaml
     left.right.dot:
       path: definitions/formats/left.right.dot.yaml
     lowercase.token:
@@ -87,6 +91,12 @@ worklist:
       path: definitions/formats/mac.address.yaml
     market.slot.name:
       path: definitions/formats/market.slot.name.yaml
+    month.day:
+      path: definitions/formats/month.day.yaml
+    month.number:
+      path: definitions/formats/month.number.yaml
+    month.weekday.ordinal:
+      path: definitions/formats/month.weekday.ordinal.yaml
     non.empty.string:
       path: definitions/formats/non.empty.string.yaml
     non.negative.int:
@@ -119,6 +129,9 @@ worklist:
     day.of.week:
       '000':
         path: definitions/enums/day.of.week/000.yaml
+    electric.utility:
+      '000':
+        path: definitions/enums/electric.utility/000.yaml
     flo.refusal.reason:
       '000':
         path: definitions/enums/flo.refusal.reason/000.yaml
@@ -191,6 +204,9 @@ worklist:
     gw2.lc.top.state:
       '000':
         path: definitions/enums/gw2.lc.top.state/000.yaml
+    holiday.observance:
+      '000':
+        path: definitions/enums/holiday.observance/000.yaml
     hz.calc.method:
       '001':
         path: definitions/enums/hz.calc.method/001.yaml
@@ -254,6 +270,9 @@ worklist:
     thermostat.kind:
       '000':
         path: definitions/enums/thermostat.kind/000.yaml
+    tou.period:
+      '000':
+        path: definitions/enums/tou.period/000.yaml
     zone.setpoint.source:
       '000':
         path: definitions/enums/zone.setpoint.source/000.yaml
@@ -277,8 +296,8 @@ worklist:
       '002':
         path: definitions/types/channel.readings/002.yaml
     cop.curve:
-      '000':
-        path: definitions/types/cop.curve/000.yaml
+      '001':
+        path: definitions/types/cop.curve/001.yaml
     dac.output.config:
       '000':
         path: definitions/types/dac.output.config/000.yaml
@@ -307,8 +326,8 @@ worklist:
       '000':
         path: definitions/types/flo.optimal.path/000.yaml
     flo.params:
-      '002':
-        path: definitions/types/flo.params/002.yaml
+      '005':
+        path: definitions/types/flo.params/005.yaml
     flo.path.penalties.bruce:
       '000':
         path: definitions/types/flo.path.penalties.bruce/000.yaml
@@ -328,8 +347,8 @@ worklist:
       '000':
         path: definitions/types/flo.tuning.alice/000.yaml
     flo.tuning.bruce:
-      '001':
-        path: definitions/types/flo.tuning.bruce/001.yaml
+      '003':
+        path: definitions/types/flo.tuning.bruce/003.yaml
     fsm.atomic.report:
       '001':
         path: definitions/types/fsm.atomic.report/001.yaml
@@ -348,6 +367,9 @@ worklist:
     gpio.sensor.component.gt:
       '000':
         path: definitions/types/gpio.sensor.component.gt/000.yaml
+    gregorian.holiday:
+      '000':
+        path: definitions/types/gregorian.holiday/000.yaml
     gridworks.event.comm.mqtt.connect:
       '001':
         path: definitions/types/gridworks.event.comm.mqtt.connect/001.yaml
@@ -373,8 +395,8 @@ worklist:
       '001':
         path: definitions/types/gridworks.header/001.yaml
     gw.boiler.backup:
-      '000':
-        path: definitions/types/gw.boiler.backup/000.yaml
+      '001':
+        path: definitions/types/gw.boiler.backup/001.yaml
     gw.circulator:
       '000':
         path: definitions/types/gw.circulator/000.yaml
@@ -423,9 +445,6 @@ worklist:
     gw.state.machine:
       '000':
         path: definitions/types/gw.state.machine/000.yaml
-    gw.tou.tariff:
-      '000':
-        path: definitions/types/gw.tou.tariff/000.yaml
     gw.tou.window:
       '000':
         path: definitions/types/gw.tou.window/000.yaml
@@ -535,8 +554,8 @@ worklist:
       '000':
         path: definitions/types/latest.price/000.yaml
     layout.lite:
-      '013':
-        path: definitions/types/layout.lite/013.yaml
+      '015':
+        path: definitions/types/layout.lite/015.yaml
     machine.states:
       '000':
         path: definitions/types/machine.states/000.yaml
@@ -567,6 +586,9 @@ worklist:
     report.event:
       '004':
         path: definitions/types/report.event/004.yaml
+    residential.tou.tariff:
+      '000':
+        path: definitions/types/residential.tou.tariff/000.yaml
     scada.board.component.gt:
       '000':
         path: definitions/types/scada.board.component.gt/000.yaml
@@ -612,6 +634,15 @@ worklist:
     ta.deed:
       '000':
         path: definitions/types/ta.deed/000.yaml
+    tou.delivery.price:
+      '000':
+        path: definitions/types/tou.delivery.price/000.yaml
+    tou.period.schedule:
+      '000':
+        path: definitions/types/tou.period.schedule/000.yaml
+    tou.season:
+      '000':
+        path: definitions/types/tou.season/000.yaml
     web.server.component.gt:
       '001':
         path: definitions/types/web.server.component.gt/001.yaml

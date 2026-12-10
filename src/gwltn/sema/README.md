@@ -9,7 +9,6 @@ Staging words in this snapshot:
 
 - enum gpio.sense.mode:000
 - enum gw.circulator.role:000
-- enum gw.market.product.name:001
 - enum gw.primary.flow.source:000
 - enum gw.primary.pump.owner:000
 - enum gw.refrigerant.cycle:000
@@ -28,17 +27,14 @@ Staging words in this snapshot:
 - type ads111x.based.component.gt:000
 - type ads111x.based.device.type.gt:000
 - type capture.tuning:000
-- type cop.curve:000
 - type dac.output.config:000
 - type device.component.gt:000
 - type egauge.register.config:000
 - type electric.meter.channel.config:000
 - type electric.meter.component.gt:001
 - type electric.meter.device.type.gt:000
-- type flo.params:002
 - type gpio.relay.component.gt:000
 - type gpio.sensor.component.gt:000
-- type gw.boiler.backup:000
 - type gw.circulator:000
 - type gw.dispatch.hold:000
 - type gw.element.backup:000
@@ -51,7 +47,6 @@ Staging words in this snapshot:
 - type gw.nolan.family.params:000
 - type gw.nolan.layout:000
 - type gw.operational.params:000
-- type gw.price.forecast:000
 - type gw.water.store:000
 - type gw1.hvac.zone:000
 - type gw1.scada.device.type.gt:000
@@ -87,13 +82,19 @@ Staging words in this snapshot:
 - type web.server.component.gt:001
 - type zero.ten.power.on:000
 
-When these words promote to published, rebuild without `--allow-staged` to
-get a publication-grade snapshot (and this section disappears).
+The seed's `staging.allow` list names the words whose staging versions this
+snapshot may hold. When a word promotes to published, drop it from the list
+and regenerate; the section disappears when the list is empty.
 
 This directory is a **vendored Sema snapshot**: a self-contained, generated
 subset of the Sema vocabulary. **Never hand-edit it.** To change it, edit the
 seed (`../sema_seed_request.yaml`) or the definitions in the sema repo, then
-re-run the repo's `scripts/regen_sema_snapshot.sh`.
+re-run `uv run sema snapshot regen <seed>` in the sema repo. `check_staging.py`
+here is the consumer's CI check, run as `python -P check_staging.py <seed>`
+(`-P` keeps this directory's `types/` package from shadowing the standard
+library): it fails when this snapshot holds a staging word the seed does not
+allow, or when the seed changed since the build. With `--deploy-branch <name>`
+it also fails on that branch whenever this snapshot holds any staging word.
 
 ## What Sema is
 

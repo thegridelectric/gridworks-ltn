@@ -44,13 +44,16 @@ from gwltn.config import GwltnSettings
 from gwltn.contract_handler import LtnContractHandler
 from gwltn.data import LtnData
 from gwltn.flo_request import (
+    LoadHistory,
     PriceForecastMissesSlot,
     SeasonalFillForecast,
     StoreState,
     build_flo_params,
+    load_forecast_kwh,
     load_previous_run,
     next_slot_start_s,
     previous_run_for,
+    rswt_forecast_f,
     save_previous_run,
     seconds_to_slot_start,
 )
@@ -66,6 +69,7 @@ from gwltn.market import (
 from gwltn.names import (
     BUFFER_DEPTH_CHANNELS,
     HP_SCADA_OPS_RELAY,
+    LAST_HOUR_DIST_ENERGY,
     LTN_NODE_NAME,
     STORE_COLD_PIPE,
 )
@@ -120,7 +124,12 @@ from gwltn.sema.types import (
 )
 from gwltn.store_temps import scrub_and_fill_store_temps
 from gwltn.temperature import convert_temp_to_f
-from gwltn.weather_source import ForecastPair, WeatherSource, build_weather_source
+from gwltn.weather_source import (
+    TEMPERATURE,
+    ForecastPair,
+    WeatherSource,
+    build_weather_source,
+)
 from gwltn.words import NoNewContractWarning, SendSnap
 
 # The scada's link layer pings its peer every 60 s and expects the same.
@@ -173,6 +182,23 @@ def scada_binding_key(scada_alias: str) -> str:
     return f"gw.{scada_alias.replace('.', '-')}.to.ltn.#"
 
 
+def roll_history(
+    history: LoadHistory, slot_start_s: int, entry: tuple[int, float | None]
+) -> LoadHistory:
+    """`history` with hours older than four slots dropped to None and
+    `entry` as its newest hour, replacing one already there for the same
+    hour; at most four entries."""
+    kept: LoadHistory = [
+        None if item is None or slot_start_s - item[0] > 4 * 3600 else item
+        for item in history
+    ]
+    last = kept[-1] if kept else None
+    if last is not None and last[0] == entry[0]:
+        kept[-1] = entry
+        return kept
+    return (kept + [entry])[-4:]
+
+
 class LtnActor(GridworksActor):
     MAIN_LOOP_SLEEP_SECONDS = 61
 
@@ -215,7 +241,11 @@ class LtnActor(GridworksActor):
         self.latest_channel_values: Dict[str, int] = {}
         self.latest_temps_f: Dict[str, float] = {}
         self.temperatures_available: bool = False
-        self.timezone = pytz.timezone(settings.timezone_str)
+        self.timezone = pytz.timezone(self.ops.tariff.timezone_str)
+        # The load regression's inputs, refreshed before each request.
+        self.average_zone_temp_f: float = float(self.ops.heating_curve.dd_room_temp_f)
+        self.last_four_dist_kwh: LoadHistory = []
+        self.last_four_oat_f: LoadHistory = []
         self.flo_horizon_hours = settings.flo_horizon_hours
         self.flo_params: FloParams | None = None
         self.hp_is_off = False
@@ -237,6 +267,7 @@ class LtnActor(GridworksActor):
             settings=settings,
             logger=contract_logger,
             send_to_scada=self.send_to_scada,
+            timezone=self.timezone,
         )
         # The loop wakes every MAIN_LOOP_SLEEP_SECONDS; a lead shorter than
         # that can pass between two wakes and the slot gets no bid.
@@ -731,6 +762,9 @@ class LtnActor(GridworksActor):
             return
         t, m, b, th1, th2 = result
 
+        self.average_zone_temp_f = self.average_house_temperature_f()
+        self.update_dist_kwh_history(slot_start_s)
+        self.update_oat_f_history(slot_start_s)
         buffer_available_kwh = await self.get_buffer_available_kwh()
         if self.price_forecast is None:
             self.log("Not running flo - no price forecast")
@@ -749,6 +783,9 @@ class LtnActor(GridworksActor):
                 prices=self.price_forecast,
                 store=StoreState(t, m, b, th1, th2, hp_on=not self.hp_is_off),
                 buffer_available_kwh=buffer_available_kwh,
+                t_room_f=self.average_zone_temp_f,
+                last_four_dist_kwh=self.last_four_dist_kwh,
+                last_four_oat_f=self.last_four_oat_f,
                 g_node_alias=self.alias,
                 start_unix_s=slot_start_s,
                 created_ms=self.plant_clock.now_ms(),
@@ -916,28 +953,16 @@ class LtnActor(GridworksActor):
             raise Exception("weather_forecast cannot be None here!")
         try:
             curve = self.ops.heating_curve
-            alpha = curve.alpha_times10 / 10
-            beta = curve.beta_times100 / 100
-            gamma = curve.gamma_ex6 / 1e6
             weather = self.weather_forecast.next_hours(1, self.plant_clock.now())
-            oat = weather.oat_f[0]
-            ws = weather.wind_speed_mph[0]
-            r = alpha + beta * oat + gamma * ws * (65 - oat)
-            rhp = r if r > 0 else 0
-            intermediate_rswt = curve.intermediate_rswt_f
-            dd_rswt = curve.dd_rswt_f
-            intermediate_power = curve.intermediate_power_kw
-            dd_power = curve.dd_power_kw
-            no_power_rswt = -alpha / beta
-            x_rswt = np.array([no_power_rswt, intermediate_rswt, dd_rswt])
-            y_hpower = np.array([0, intermediate_power, dd_power])
-            A = np.vstack([x_rswt**2, x_rswt, np.ones_like(x_rswt)]).T
-            a, b, c = np.linalg.solve(A, y_hpower)
-            c2 = c - rhp
-            rswt = round((-b + (b**2 - 4 * a * c2) ** 0.5) / (2 * a), 2)
-            deltaT = (
-                curve.dd_delta_t_f / curve.dd_power_kw * (a * rswt**2 + b * rswt + c)
-            )
+            rhp = load_forecast_kwh(
+                curve,
+                weather,
+                self.average_zone_temp_f,
+                self.last_four_dist_kwh,
+                self.last_four_oat_f,
+            )[0]
+            rswt = rswt_forecast_f(curve, [rhp], self.average_zone_temp_f)[0]
+            deltaT = curve.dd_delta_t_f / curve.dd_power_kw * rhp
             deltaT = deltaT if deltaT > 0 else 0
             if minus_deltaT:
                 return rswt - deltaT
@@ -1165,56 +1190,67 @@ class LtnActor(GridworksActor):
             )
             return 0
 
-    async def get_house_available_kwh(self):
-        setpoints = {}
-        temps = {}
-        thermal_mass = {}
-        zone_names = []
+    def zone_temperatures_f(self) -> Dict[str, float]:
+        """The latest temperature of each zone with a setpoint channel, in
+        °F, keyed by the zone's name."""
+        temps: Dict[str, float] = {}
         for zone_setpoint in [
             x for x in self.latest_channel_values if "zone" in x and "set" in x
         ]:
-            zone_name = zone_setpoint.replace("-set", "")
-            zone_names.append(zone_name)
-            # Get setpoints for each zone
-            if self.latest_channel_values[zone_setpoint] is not None:
-                setpoints[zone_name] = round(
-                    self.latest_channel_values[zone_setpoint] / 1000, 1
-                )
-            # Get temperatures for each zone
             zone_temp = zone_setpoint.replace("-set", "-temp")
-            if (
-                zone_temp in self.latest_channel_values
-                and self.latest_channel_values[zone_temp] is not None
-            ):
-                temps[zone_name] = round(
-                    self.latest_channel_values[zone_temp] / 1000, 1
-                )
-            # Get thermal mass for each zone
-            zone_name_no_prefix = (
-                zone_name[6:] if zone_name[:4] == "zone" else zone_name
-            )
-            if zone_name_no_prefix in self.layout.zone_list:
-                zone_index = self.layout.zone_list.index(zone_name_no_prefix)
-                thermal_mass[zone_name] = self.layout.zone_kwh_per_deg_f_list[
-                    zone_index
-                ]
+            raw = self.latest_channel_values.get(zone_temp)
+            if raw is not None:
+                temps[zone_setpoint.replace("-set", "")] = round(raw / 1000, 1)
+        return temps
 
-        self.log(f"Found all zone setpoints: {setpoints}")
-        self.log(f"Found all zone temperatures: {temps}")
-        self.log(f"Found all zone thermal masses: {thermal_mass}")
-        house_availale_kwh = 0
-        for zone in zone_names:
-            if "zone4" in zone or "upstairs" in zone:
-                continue
-            if zone in temps and zone in setpoints and zone in thermal_mass:
-                house_availale_kwh += thermal_mass[zone] * (
-                    temps[zone] - setpoints[zone]
-                )
-        house_availale_kwh = round(house_availale_kwh, 2)
-        self.log(f"House available kWh: {house_availale_kwh}")
-        return min(
-            0, house_availale_kwh
-        )  # TODO: TEMPORARY only consider negative values
+    def average_house_temperature_f(self) -> float:
+        """The mean of the zone temperatures, or the heating curve's design
+        room temperature when there are none or the mean is not a room
+        temperature (under 40 °F or over 80 °F)."""
+        dd_room_temp_f = float(self.ops.heating_curve.dd_room_temp_f)
+        zone_temps = self.zone_temperatures_f()
+        if not zone_temps:
+            self.log("No zone temperatures; using DdRoomTempF")
+            return dd_room_temp_f
+        average_temp = round(sum(zone_temps.values()) / len(zone_temps), 1)
+        if average_temp < 40 or average_temp > 80:
+            self.log(
+                f"Average house temperature {average_temp}°F is out of range; using DdRoomTempF"
+            )
+            return dd_room_temp_f
+        self.log(f"Average house temperature: {average_temp}°F")
+        return average_temp
+
+    def update_dist_kwh_history(self, slot_start_s: int) -> None:
+        """The last four hours of distribution energy, from the scada's
+        last-hour channel, keyed by the finished hour."""
+        finished_hour_s = slot_start_s - 3600
+        raw_wh = self.latest_channel_values.get(LAST_HOUR_DIST_ENERGY)
+        entry = (finished_hour_s, None if raw_wh is None else raw_wh / 1000)
+        self.last_four_dist_kwh = roll_history(
+            self.last_four_dist_kwh, slot_start_s, entry
+        )
+        self.log(f"Dist energy, last 4 hours (slot, kWh): {self.last_four_dist_kwh}")
+
+    def update_oat_f_history(self, slot_start_s: int) -> None:
+        """The last four hours of outdoor temperature, the forecast slice
+        nearest each finished hour standing in for the measurement."""
+        if self.weather_forecast is None:
+            return
+        finished_hour_s = slot_start_s - 3600
+        starts = self.weather_forecast.slice_starts()
+        oat_f = self.weather_forecast.unscaled(TEMPERATURE)
+        nearest = (
+            oat_f[
+                min(range(len(starts)), key=lambda i: abs(starts[i] - finished_hour_s))
+            ]
+            if starts
+            else None
+        )
+        self.last_four_oat_f = roll_history(
+            self.last_four_oat_f, slot_start_s, (finished_hour_s, nearest)
+        )
+        self.log(f"OAT, last 4 hours (slot, °F): {self.last_four_oat_f}")
 
     async def get_weather(self, session: aiohttp.ClientSession) -> None:
         """The forecast pair from the weather source."""

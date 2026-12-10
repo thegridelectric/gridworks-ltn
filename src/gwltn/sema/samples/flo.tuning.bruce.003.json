@@ -1,6 +1,6 @@
 {
   "TypeName": "flo.tuning.bruce",
-  "Version": "001",
+  "Version": "003",
   "NumLayers": 3,
   "StorageLossesPercent": 0.5,
   "HpMinKwEl": 0.0,
@@ -29,5 +29,9 @@
   "StabilityPenaltyThresholdPriceMwh": 15.0,
   "StabilityPenaltyHorizonHours": 20,
   "TerminalCostEnabled": true,
-  "TerminalCostEndWindowHours": 24
+  "TerminalCostEndWindowHours": 24,
+  "Experimental": {
+    "UnmetLoadPenaltyEnabled": true,
+    "UnmetLoadPenaltyWeight": 10.0
+  }
 }

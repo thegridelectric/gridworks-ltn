@@ -475,25 +475,32 @@
   },
   "CopCurve": {
     "TypeName": "cop.curve",
-    "Version": "000",
+    "Version": "001",
     "Intercept": 1.02,
-    "OatCoeff": 0.0257,
-    "LwtCoeff": 0.0,
-    "Min": 1.4,
-    "MinOatF": 15.0
+    "LwtMinusOatCoeff": 0.0
   },
   "HeatingCurve": {
     "TypeName": "heating.curve",
     "Version": "000",
-    "AlphaTimes10": 55,
-    "BetaTimes100": -10,
-    "GammaEx6": 0,
+    "BaselineAlphaTimes10": 55,
+    "BaselineBetaTimes100": -10,
+    "BaselineGammaEx6": 0,
+    "AlphaEx6": -450000,
+    "BetaEx6": 30000,
+    "GammaEx6": -1000,
+    "DeltaEx6": -500,
+    "EpsilonEx6": 6000,
+    "ZetaEx6": 300000,
+    "EtaEx6": 500000,
+    "RhoTimes100": 120,
     "IntermediatePowerKw": 1.5,
     "IntermediateRswtF": 100,
     "DdPowerKw": 5.5,
     "DdRswtF": 150,
+    "DdRoomTempF": 68,
     "DdDeltaTF": 20,
-    "MaxEwtF": 170
+    "MaxEwtF": 170,
+    "MassFlowKgH": 480
   },
   "HpTurnOnMinutes": 12,
   "HpMaxKwEl": 9.66,
@@ -503,12 +510,14 @@
   "MarketMakerAlias": "hw1.isone.me.versant.keene",
   "MarketProductName": "rt60gate5",
   "FloTuning": {
-    "NumLayers": 9,
+    "TypeName": "flo.tuning.bruce",
+    "Version": "003",
+    "NumLayers": 27,
     "StorageLossesPercent": 0.5,
-    "HpMinKwEl": 0,
-    "HpMaxKwTh": 25,
-    "MaxLoadKwTh": 20,
-    "HpConstantLiftF": 20,
+    "HpMinKwEl": 0.0,
+    "HpMaxKwTh": 25.0,
+    "MaxLoadKwTh": 20.0,
+    "HpConstantLiftF": 20.0,
     "LoadBucketUpperKwhList": [],
     "RwtInterceptByBucketList": [
       49.463
@@ -516,13 +525,13 @@
     "RwtSlopeByBucketList": [
       0.427
     ],
-    "RwtMinF": 50,
+    "RwtMinF": 50.0,
     "RswtPenaltyEnabled": true,
-    "RswtPenaltyWeight": 0.02,
+    "RswtPenaltyWeight": 0.075,
     "RswtPenaltyDecay": 0.9,
-    "RswtPenaltyExponentRate": 0.15,
+    "RswtPenaltyExponentRate": 0.05,
     "RswtPenaltyDecayMaxHour": 12,
-    "ShortCyclePenaltyEnabled": true,
+    "ShortCyclePenaltyEnabled": false,
     "ShortCyclePenaltyWeight": 6.0,
     "StabilityPenaltyEnabled": true,
     "StabilityPenaltyWeight": 0.5,
@@ -532,43 +541,231 @@
     "StabilityPenaltyHorizonHours": 20,
     "TerminalCostEnabled": true,
     "TerminalCostEndWindowHours": 24,
-    "TypeName": "flo.tuning.bruce",
-    "Version": "001"
+    "Experimental": {
+      "UnmetLoadPenaltyEnabled": true,
+      "UnmetLoadPenaltyWeight": 10.0,
+      "HeatPumpModeTrackingEnabled": false
+    }
   },
   "WeatherBundleName": "us.me.millinocket.moose",
   "Tariff": {
-    "TypeName": "gw.tou.tariff",
+    "TypeName": "residential.tou.tariff",
     "Version": "000",
     "Alias": "versant.a1.home.eco.bonus",
     "DisplayName": "Home Eco Rate with Bonus Meter",
+    "Utility": "Versant",
+    "EffectiveDate": "2026-07-01",
+    "SourceUrl": "https://www.versantpower.com/docs/default-source/business-rates-bhd/july-1-2026/versantpower-bhd-tariffs-2026-07-01.pdf?sfvrsn=495d18a2_2",
     "TimezoneStr": "America/New_York",
-    "OnPeakWindows": [
+    "Seasons": [
       {
-        "TypeName": "gw.tou.window",
+        "TypeName": "tou.season",
         "Version": "000",
-        "Start": "07:00",
-        "End": "12:00",
-        "Days": [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday"
+        "Name": "Winter",
+        "Start": "11-01",
+        "End": "02-29"
+      },
+      {
+        "TypeName": "tou.season",
+        "Version": "000",
+        "Name": "Non-Winter",
+        "Start": "03-01",
+        "End": "10-31"
+      }
+    ],
+    "Periods": [
+      {
+        "TypeName": "tou.period.schedule",
+        "Version": "000",
+        "Period": "OnPeak",
+        "UtilityLabel": "Peak",
+        "Windows": [
+          {
+            "TypeName": "gw.tou.window",
+            "Version": "000",
+            "Start": "07:00",
+            "End": "12:00",
+            "Days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ]
+          },
+          {
+            "TypeName": "gw.tou.window",
+            "Version": "000",
+            "Start": "16:00",
+            "End": "20:00",
+            "Days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ]
+          }
         ]
       },
       {
-        "TypeName": "gw.tou.window",
+        "TypeName": "tou.period.schedule",
         "Version": "000",
-        "Start": "16:00",
-        "End": "20:00",
-        "Days": [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday"
+        "Period": "Shoulder",
+        "UtilityLabel": "Shoulder",
+        "Windows": [
+          {
+            "TypeName": "gw.tou.window",
+            "Version": "000",
+            "Start": "12:00",
+            "End": "16:00",
+            "Days": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ]
+          },
+          {
+            "TypeName": "gw.tou.window",
+            "Version": "000",
+            "Start": "07:00",
+            "End": "20:00",
+            "Days": [
+              "Saturday",
+              "Sunday"
+            ]
+          }
         ]
+      },
+      {
+        "TypeName": "tou.period.schedule",
+        "Version": "000",
+        "Period": "OffPeak",
+        "UtilityLabel": "Off-Peak",
+        "Windows": []
       }
-    ]
+    ],
+    "DeliveryPrices": [
+      {
+        "TypeName": "tou.delivery.price",
+        "Version": "000",
+        "Season": "Winter",
+        "Period": "OnPeak",
+        "UsdPerMwh": 588.532
+      },
+      {
+        "TypeName": "tou.delivery.price",
+        "Version": "000",
+        "Season": "Winter",
+        "Period": "Shoulder",
+        "UsdPerMwh": 64.429
+      },
+      {
+        "TypeName": "tou.delivery.price",
+        "Version": "000",
+        "Season": "Winter",
+        "Period": "OffPeak",
+        "UsdPerMwh": 58.556
+      },
+      {
+        "TypeName": "tou.delivery.price",
+        "Version": "000",
+        "Season": "Non-Winter",
+        "Period": "OnPeak",
+        "UsdPerMwh": 574.178
+      },
+      {
+        "TypeName": "tou.delivery.price",
+        "Version": "000",
+        "Season": "Non-Winter",
+        "Period": "Shoulder",
+        "UsdPerMwh": 64.429
+      },
+      {
+        "TypeName": "tou.delivery.price",
+        "Version": "000",
+        "Season": "Non-Winter",
+        "Period": "OffPeak",
+        "UsdPerMwh": 58.556
+      }
+    ],
+    "Holidays": [
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "New Year's Day",
+        "MonthDay": "01-01"
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Washington's Birthday",
+        "Month": 2,
+        "Weekday": "Monday",
+        "Ordinal": 3
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Patriot's Day",
+        "Month": 4,
+        "Weekday": "Monday",
+        "Ordinal": 3
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Memorial Day",
+        "Month": 5,
+        "Weekday": "Monday",
+        "Ordinal": 5
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Independence Day",
+        "MonthDay": "07-04"
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Labor Day",
+        "Month": 9,
+        "Weekday": "Monday",
+        "Ordinal": 1
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Columbus Day",
+        "Month": 10,
+        "Weekday": "Monday",
+        "Ordinal": 2
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Veterans Day",
+        "MonthDay": "11-11"
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Thanksgiving Day",
+        "Month": 11,
+        "Weekday": "Thursday",
+        "Ordinal": 4
+      },
+      {
+        "TypeName": "gregorian.holiday",
+        "Version": "000",
+        "Name": "Christmas Day",
+        "MonthDay": "12-25"
+      }
+    ],
+    "HolidayObservance": "Unknown",
+    "HolidayReadAs": "Sunday"
   }
 }

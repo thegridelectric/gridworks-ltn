@@ -32,6 +32,7 @@ from gwltn.sema.types.g_node_gt import GNodeGt
 from gwltn.sema.types.glitch import Glitch
 from gwltn.sema.types.gpio_relay_component_gt import GpioRelayComponentGt
 from gwltn.sema.types.gpio_sensor_component_gt import GpioSensorComponentGt
+from gwltn.sema.types.gregorian_holiday import GregorianHoliday
 from gwltn.sema.types.gridworks_ack import GridworksAck
 from gwltn.sema.types.gridworks_event_comm_mqtt_connect import (
     GridworksEventCommMqttConnect,
@@ -101,6 +102,7 @@ from gwltn.sema.types.relay_control_config import RelayControlConfig
 from gwltn.sema.types.report import Report
 from gwltn.sema.types.report_event import ReportEvent
 from gwltn.sema.types.required_energy_layered import RequiredEnergyLayered
+from gwltn.sema.types.residential_tou_tariff import ResidentialTouTariff
 from gwltn.sema.types.scada_board_component_gt import ScadaBoardComponentGt
 from gwltn.sema.types.scada_commit import ScadaCommit
 from gwltn.sema.types.scada_device_type_gt import ScadaDeviceTypeGt
@@ -125,7 +127,9 @@ from gwltn.sema.types.spaceheat_telemetry_quantity_projection import (
 )
 from gwltn.sema.types.state_machine import StateMachine
 from gwltn.sema.types.ta_deed import TaDeed
-from gwltn.sema.types.tou_tariff import TouTariff
+from gwltn.sema.types.tou_delivery_price import TouDeliveryPrice
+from gwltn.sema.types.tou_period_schedule import TouPeriodSchedule
+from gwltn.sema.types.tou_season import TouSeason
 from gwltn.sema.types.tou_window import TouWindow
 from gwltn.sema.types.unit_quantity_projection import UnitQuantityProjection
 from gwltn.sema.types.usable_energy_layered import UsableEnergyLayered
@@ -177,6 +181,7 @@ __all__ = [
     "Glitch",
     "GpioRelayComponentGt",
     "GpioSensorComponentGt",
+    "GregorianHoliday",
     "GridworksAck",
     "GridworksEventCommMqttConnect",
     "GridworksEventCommMqttDisconnect",
@@ -232,6 +237,7 @@ __all__ = [
     "Report",
     "ReportEvent",
     "RequiredEnergyLayered",
+    "ResidentialTouTariff",
     "ScadaBoardComponentGt",
     "ScadaCommit",
     "ScadaDeviceTypeGt",
@@ -250,7 +256,9 @@ __all__ = [
     "SpaceheatTelemetryQuantityProjection",
     "StateMachine",
     "TaDeed",
-    "TouTariff",
+    "TouDeliveryPrice",
+    "TouPeriodSchedule",
+    "TouSeason",
     "TouWindow",
     "UnitQuantityProjection",
     "UsableEnergyLayered",

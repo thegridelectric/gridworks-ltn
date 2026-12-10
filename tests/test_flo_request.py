@@ -13,11 +13,14 @@ from gwltn.flo_request import (
     PriceForecastMissesSlot,
     SeasonalFillForecast,
     StoreState,
+    adjust_load_for_buffer,
+    baseline_load_kwh,
     build_flo_params,
     load_forecast_kwh,
     load_previous_run,
     next_slot_start_s,
     previous_run_for,
+    rswt_forecast_f,
     save_previous_run,
     seconds_to_slot_start,
 )
@@ -46,6 +49,7 @@ ALIAS = "d1.isone.ct.newhaven.willow1"
 HORIZON = 48
 START_S = utc_seconds("2026-10-18T22:00:00Z")
 NOW_S = START_S - 1200
+AVERAGE_ZONE_TEMP_F = 68.0
 STORE = StoreState(
     top_f=160.0,
     middle_f=130.0,
@@ -98,6 +102,9 @@ def build(**overrides):
         horizon_hours=HORIZON,
         store=STORE,
         buffer_available_kwh=0.0,
+        t_room_f=AVERAGE_ZONE_TEMP_F,
+        last_four_dist_kwh=[],
+        last_four_oat_f=[],
         g_node_alias=ALIAS,
         start_unix_s=START_S,
         created_ms=NOW_S * 1000,
@@ -121,18 +128,9 @@ def test_the_request_is_the_houses_facts() -> None:
     assert params.hp_max_kw_el == o.hp_max_kw_el
     assert params.hp_turn_on_minutes == o.hp_turn_on_minutes
     assert params.max_tank_temp_f == o.heating_curve.max_ewt_f
-    assert (
-        params.cop_intercept,
-        params.cop_oat_coeff,
-        params.cop_lwt_coeff,
-        params.cop_min,
-        params.cop_min_oat_f,
-    ) == (
+    assert (params.cop_intercept, params.cop_lwt_minus_oat_coeff) == (
         o.cop_curve.intercept,
-        o.cop_curve.oat_coeff,
-        o.cop_curve.lwt_coeff,
-        o.cop_curve.min,
-        o.cop_curve.min_oat_f,
+        o.cop_curve.lwt_minus_oat_coeff,
     )
     assert params.tuning == o.flo_tuning
     assert (params.price_max_usd_mwh, params.price_min_usd_mwh) == (
@@ -197,13 +195,43 @@ def test_a_seasonal_fill_is_refused() -> None:
 
 
 def test_the_buffers_energy_comes_off_the_first_hours() -> None:
-    curve = ops().heating_curve  # 5.5 - 0.10 * oat
+    assert adjust_load_for_buffer([2.5, 2.5, 2.5], 0.0) == [2.5, 2.5, 2.5]
+    assert adjust_load_for_buffer([2.5, 2.5, 2.5], 3.0) == [0.0, 2.0, 2.5]
+    assert adjust_load_for_buffer([2.5, 2.5, 2.5], -1.0) == [3.5, 2.5, 2.5]
+
+
+def test_the_load_is_the_baseline_without_a_history() -> None:
+    curve = ops().heating_curve  # baseline 5.5 - 0.10 * oat
     weather = HourlyForecast(
         time=[1, 2, 3], oat_f=[30.0, 30.0, 30.0], wind_speed_mph=[0.0, 0.0, 0.0]
     )
-    assert load_forecast_kwh(curve, weather, 0.0) == [2.5, 2.5, 2.5]
-    assert load_forecast_kwh(curve, weather, 3.0) == [0.0, 2.0, 2.5]
-    assert load_forecast_kwh(curve, weather, -1.0) == [3.5, 2.5, 2.5]
+    assert baseline_load_kwh(curve, weather) == [2.5, 2.5, 2.5]
+    assert load_forecast_kwh(curve, weather, AVERAGE_ZONE_TEMP_F, [], []) == [
+        2.5,
+        2.5,
+        2.5,
+    ]
+    with_oat_only = load_forecast_kwh(
+        curve, weather, AVERAGE_ZONE_TEMP_F, [], [(0, 30.0)]
+    )
+    assert with_oat_only == [2.5, 2.5, 2.5]
+
+
+def test_the_load_rolls_the_regression_forward_with_a_history() -> None:
+    curve = ops().heating_curve
+    weather = HourlyForecast(time=[1, 2], oat_f=[30.0, 30.0], wind_speed_mph=[0.0, 0.0])
+    load = load_forecast_kwh(
+        curve, weather, AVERAGE_ZONE_TEMP_F, [(0, 2.0)], [(0, 30.0)]
+    )
+    assert len(load) == 2 and all(x >= 0 for x in load)
+    assert load != baseline_load_kwh(curve, weather)
+
+
+def test_the_design_day_anchor_returns_its_own_rswt() -> None:
+    curve = ops().heating_curve
+    assert rswt_forecast_f(curve, [curve.dd_power_kw], float(curve.dd_room_temp_f)) == [
+        float(curve.dd_rswt_f)
+    ]
 
 
 def previous_run() -> FloPreviousRun:

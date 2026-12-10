@@ -4,6 +4,7 @@ from gwltn.sema.enums.change_relay_state import ChangeRelayState
 from gwltn.sema.enums.circulator_role import CirculatorRole
 from gwltn.sema.enums.day_of_week import DayOfWeek
 from gwltn.sema.enums.dispatch_refusal_reason import DispatchRefusalReason
+from gwltn.sema.enums.electric_utility import ElectricUtility
 from gwltn.sema.enums.emission_method import EmissionMethod
 from gwltn.sema.enums.flo_refusal_reason import FloRefusalReason
 from gwltn.sema.enums.fsm_report_type import FsmReportType
@@ -11,6 +12,7 @@ from gwltn.sema.enums.g_node_class import GNodeClass
 from gwltn.sema.enums.g_node_status import GNodeStatus
 from gwltn.sema.enums.gpio_sense_mode import GpioSenseMode
 from gwltn.sema.enums.gpm_from_hz_method import GpmFromHzMethod
+from gwltn.sema.enums.holiday_observance import HolidayObservance
 from gwltn.sema.enums.hz_calc_method import HzCalcMethod
 from gwltn.sema.enums.i2c_adc_channel import I2cAdcChannel
 from gwltn.sema.enums.i2c_adc_type import I2cAdcType
@@ -43,6 +45,7 @@ from gwltn.sema.enums.temp_calc_method import TempCalcMethod
 from gwltn.sema.enums.thermistor_data_method import ThermistorDataMethod
 from gwltn.sema.enums.thermostat_kind import ThermostatKind
 from gwltn.sema.enums.top_state import TopState
+from gwltn.sema.enums.tou_period import TouPeriod
 from gwltn.sema.enums.unit import Unit
 from gwltn.sema.enums.weather_forecast_fidelity import WeatherForecastFidelity
 from gwltn.sema.enums.zone_emitter_type import ZoneEmitterType
@@ -55,6 +58,7 @@ __all__ = [
     "CirculatorRole",
     "DayOfWeek",
     "DispatchRefusalReason",
+    "ElectricUtility",
     "EmissionMethod",
     "FloRefusalReason",
     "FsmReportType",
@@ -62,6 +66,7 @@ __all__ = [
     "GNodeStatus",
     "GpioSenseMode",
     "GpmFromHzMethod",
+    "HolidayObservance",
     "HzCalcMethod",
     "I2cAdcChannel",
     "I2cAdcType",
@@ -94,6 +99,7 @@ __all__ = [
     "ThermistorDataMethod",
     "ThermostatKind",
     "TopState",
+    "TouPeriod",
     "Unit",
     "WeatherForecastFidelity",
     "ZoneEmitterType",

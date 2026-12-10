@@ -5,8 +5,6 @@ forecast and the store's measured state)."""
 from pathlib import Path
 from typing import NamedTuple, Optional, Sequence
 
-import numpy as np
-
 from gwltn.market import MARKET_SLOT_S
 from gwltn.sema.enums import SeasonalStorageMode, WeatherForecastFidelity
 from gwltn.sema.property_format import LeftRightDot, UTCMilliseconds, UTCSeconds
@@ -27,6 +25,24 @@ STEP_MINUTES = 60
 # product word retires these two constants.
 PRICE_MAX_USD_MWH = 2000.0
 PRICE_MIN_USD_MWH = -100.0
+
+WATER_KWH_PER_KG_K = 4.184 / 3600
+# The radiator exponent; a candidate heating.curve field if houses prove
+# to differ.
+RSWT_RADIATOR_EXPONENT = 1.3
+
+LoadHistory = list[tuple[int, float | None] | None]
+"""The last four finished hours of one measured series, oldest first:
+(hour start in UTC seconds, the value) or None for an hour with no
+reading; the load regression's inputs."""
+
+
+def celsius_to_fahrenheit(celsius: float) -> float:
+    return celsius * (9.0 / 5.0) + 32.0
+
+
+def fahrenheit_to_celsius(fahrenheit: float) -> float:
+    return (fahrenheit - 32.0) * (5.0 / 9.0)
 
 
 class SeasonalFillForecast(ValueError):
@@ -124,19 +140,88 @@ def live_forecast(forecast: ForecastPair) -> ForecastPair:
     return forecast
 
 
-def load_forecast_kwh(
-    curve: HeatingCurve, weather: HourlyForecast, buffer_available_kwh: float
-) -> list[float]:
-    """The house's hourly heat load from the heating curve, with the
-    buffer's available energy taken off the first hours (or, when the
-    buffer is short, added to the first)."""
-    alpha = curve.alpha_times10 / 10
-    beta = curve.beta_times100 / 100
-    gamma = curve.gamma_ex6 / 1e6
-    load = [
+def baseline_load_kwh(curve: HeatingCurve, weather: HourlyForecast) -> list[float]:
+    """The house's hourly heat load from the heating curve's baseline
+    coefficients alone: the forecast with no measured history behind it."""
+    alpha = curve.baseline_alpha_times10 / 10
+    beta = curve.baseline_beta_times100 / 100
+    gamma = curve.baseline_gamma_ex6 / 1e6
+    return [
         max(0.0, alpha + beta * oat + gamma * ws * (65 - oat))
         for oat, ws in zip(weather.oat_f, weather.wind_speed_mph, strict=True)
     ]
+
+
+def load_forecast_kwh(
+    curve: HeatingCurve,
+    weather: HourlyForecast,
+    t_room_f: float,
+    last_four_dist_kwh: LoadHistory,
+    last_four_oat_f: LoadHistory,
+) -> list[float]:
+    """The house's hourly heat load from the heating curve's regression,
+    fed by the last four hours of distribution energy and outdoor
+    temperature and rolled forward hour by hour; the baseline when either
+    history is empty."""
+    dist_kwh: list[float | None] = [
+        None if item is None else item[1] for item in last_four_dist_kwh
+    ][-4:]
+    oat_f: list[float | None] = [
+        None if item is None else item[1] for item in last_four_oat_f
+    ][-4:]
+    if not any(v is not None for v in dist_kwh) or not any(
+        v is not None for v in oat_f
+    ):
+        load = baseline_load_kwh(curve, weather)
+        return [round(x, 2) for x in load]
+
+    alpha = curve.alpha_ex6 / 1e6
+    beta = curve.beta_ex6 / 1e6
+    gamma = curve.gamma_ex6 / 1e6
+    delta = curve.delta_ex6 / 1e6
+    epsilon = curve.epsilon_ex6 / 1e6
+    zeta = curve.zeta_ex6 / 1e6
+    eta = curve.eta_ex6 / 1e6
+    energy_ratio = curve.rho_times100 / 100
+
+    load_window: list[float | None] = [
+        None if v is None else energy_ratio * v for v in dist_kwh
+    ]
+    oat_window: list[float | None] = oat_f
+    load: list[float] = []
+    for oat, ws in zip(weather.oat_f, weather.wind_speed_mph, strict=True):
+        delta_t = max(0, t_room_f - oat)
+        # Solar irradiance is not in the weather forecast word yet; the
+        # delta term is zero until weather.forecast gets a solar field.
+        solar_w_m2 = 0
+        known_load = [v for v in load_window if v is not None]
+        prev_load = known_load[-1]
+        prev_load_average_4_hours = sum(known_load) / len(known_load)
+        known_oat = [v for v in oat_window if v is not None]
+        prev_oat_average_4_hours = sum(known_oat) / len(known_oat) if known_oat else 0.0
+        load.append(
+            max(
+                0,
+                alpha
+                + beta * delta_t
+                + gamma * ws * delta_t
+                + delta * solar_w_m2
+                + epsilon * prev_oat_average_4_hours
+                + zeta * prev_load
+                + eta * prev_load_average_4_hours,
+            )
+        )
+        load_window = [*load_window, load[-1]][-4:]
+        oat_window = [*oat_window, oat][-4:]
+    return [round(x, 2) for x in load]
+
+
+def adjust_load_for_buffer(
+    load_kwh: Sequence[float], buffer_available_kwh: float
+) -> list[float]:
+    """The load with the buffer's available energy taken off the first
+    hours (or, when the buffer is short, added to the first)."""
+    load = list(load_kwh)
     remaining = buffer_available_kwh
     if remaining < 0:
         load[0] += -remaining
@@ -147,20 +232,31 @@ def load_forecast_kwh(
             load[i] -= taken
             remaining -= taken
             i += 1
-    return load
+    return [round(x, 2) for x in load]
 
 
-def rswt_forecast_f(curve: HeatingCurve, load_kwh: Sequence[float]) -> list[float]:
-    """The required source water temperature per hour, from the heating
-    curve's quadratic through its three power points."""
-    no_power_rswt = -(curve.alpha_times10 / 10) / (curve.beta_times100 / 100)
-    x_rswt = np.array([no_power_rswt, curve.intermediate_rswt_f, curve.dd_rswt_f])
-    y_power = np.array([0, curve.intermediate_power_kw, curve.dd_power_kw])
-    A = np.vstack([x_rswt**2, x_rswt, np.ones_like(x_rswt)]).T
-    a, b, c = np.linalg.lstsq(A, y_power, rcond=None)[0]
+def rswt_forecast_f(
+    curve: HeatingCurve, load_kwh: Sequence[float], t_room_f: float
+) -> list[float]:
+    """The required source water temperature per hour: the radiator law
+    scaled from the heating curve's design-day point, plus the water's
+    half-drop across the emitters at the curve's mass flow."""
+    n = RSWT_RADIATOR_EXPONENT
+    cp = WATER_KWH_PER_KG_K
+    mdot = float(curve.mass_flow_kg_h)
+    q_dd = float(curve.dd_power_kw)
+    t_supply_dd_c = fahrenheit_to_celsius(float(curve.dd_rswt_f))
+    t_room_c = fahrenheit_to_celsius(t_room_f)
+    t_room_dd_c = fahrenheit_to_celsius(float(curve.dd_room_temp_f))
+    rad_scale = t_supply_dd_c - t_room_dd_c - q_dd / (2 * mdot * cp)
     return [
-        round((-b + (b**2 - 4 * a * (c - load)) ** 0.5) / (2 * a), 2)
-        for load in load_kwh
+        round(
+            celsius_to_fahrenheit(
+                t_room_c + rad_scale * (q / q_dd) ** (1 / n) + q / (2 * mdot * cp)
+            ),
+            2,
+        )
+        for q in load_kwh
     ]
 
 
@@ -175,6 +271,9 @@ def build_flo_params(
     prices: PriceForecast,
     store: StoreState,
     buffer_available_kwh: float,
+    t_room_f: float,
+    last_four_dist_kwh: LoadHistory,
+    last_four_oat_f: LoadHistory,
     g_node_alias: LeftRightDot,
     start_unix_s: UTCSeconds,
     created_ms: UTCMilliseconds,
@@ -196,7 +295,9 @@ def build_flo_params(
         oat_f=weather.oat_f[:horizon],
         wind_speed_mph=weather.wind_speed_mph[:horizon],
     )
-    load = load_forecast_kwh(ops.heating_curve, weather, buffer_available_kwh)
+    load = load_forecast_kwh(
+        ops.heating_curve, weather, t_room_f, last_four_dist_kwh, last_four_oat_f
+    )
     tanks_modeled = (
         water_store.total_store_tanks
         if storage_mode is SeasonalStorageMode.AllTanks
@@ -209,8 +310,8 @@ def build_flo_params(
         step_duration_minutes=[STEP_MINUTES] * horizon,
         price_usd_mwh_list=price_usd_mwh[:horizon],
         oat_f_list=[float(t) for t in weather.oat_f],
-        load_kwh_list=load,
-        rswt_f_list=rswt_forecast_f(ops.heating_curve, load),
+        load_kwh_list=adjust_load_for_buffer(load, buffer_available_kwh),
+        rswt_f_list=rswt_forecast_f(ops.heating_curve, load, t_room_f),
         weather_forecast_id=forecast.message.forecast_uid,
         price_forecast_id=prices.forecast_uid,
         seasonal_storage_mode=storage_mode,
@@ -227,10 +328,7 @@ def build_flo_params(
         hp_max_kw_el=ops.hp_max_kw_el,
         hp_turn_on_minutes=ops.hp_turn_on_minutes,
         cop_intercept=ops.cop_curve.intercept,
-        cop_oat_coeff=ops.cop_curve.oat_coeff,
-        cop_lwt_coeff=ops.cop_curve.lwt_coeff,
-        cop_min=ops.cop_curve.min,
-        cop_min_oat_f=ops.cop_curve.min_oat_f,
+        cop_lwt_minus_oat_coeff=ops.cop_curve.lwt_minus_oat_coeff,
         price_max_usd_mwh=PRICE_MAX_USD_MWH,
         price_min_usd_mwh=PRICE_MIN_USD_MWH,
         previous_optimal_path=previous.path if previous else None,

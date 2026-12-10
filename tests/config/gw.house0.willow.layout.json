@@ -5,34 +5,34 @@
     {
       "TypeName": "g.node.gt",
       "Version": "006",
-      "GNodeId": "2a55ee02-1443-4fab-8eed-a91bc5bf2e2c",
+      "GNodeId": "374047a5-d8d7-4b42-a64a-de1daa8babf8",
       "Alias": "d1.isone.ct.newhaven.willow1",
       "BaseClass": "LeafTransactiveNode",
       "GNodeClass": "LeafTransactiveNode",
       "Status": "Active",
-      "PositionPointId": "b2488e42-503c-46d2-9b52-034e354b8533",
-      "DisplayName": "Little Willow House Heating System LeafTransactiveNode"
+      "PositionPointId": "090cf1a2-10ab-4b92-8f6e-3c4a8049966e",
+      "DisplayName": "Willow1 LTN"
     },
     {
       "TypeName": "g.node.gt",
       "Version": "006",
-      "GNodeId": "298db8f4-ed7d-4432-a89d-3ce85a0e5217",
+      "GNodeId": "5171dfd5-078e-4e91-88d4-e2820eebb45a",
       "Alias": "d1.isone.ct.newhaven.willow1.ta",
       "BaseClass": "TerminalAsset",
       "GNodeClass": "TerminalAsset",
       "Status": "Active",
-      "PositionPointId": "d07f6e9e-7ee4-4881-adde-a134bafd8bc6",
-      "DisplayName": "Little Willow House Heating System TerminalAsset"
+      "PositionPointId": "d2e9efe5-bf26-4278-8850-87078e31de92",
+      "DisplayName": "Willow1"
     },
     {
       "TypeName": "g.node.gt",
       "Version": "006",
-      "GNodeId": "c2f1512e-8024-4d2b-82b2-727b76981e03",
+      "GNodeId": "e6f0a3b0-9856-4e9f-9460-31132165ee6a",
       "Alias": "d1.isone.ct.newhaven.willow1.scada",
       "BaseClass": "Logical",
       "GNodeClass": "Scada",
       "Status": "Active",
-      "DisplayName": "Little Willow House Heating System SCADA"
+      "DisplayName": "Willow1 Scada"
     }
   ],
   "ShNodes": [
@@ -1390,6 +1390,25 @@
     {
       "TypeName": "derived.channel.gt",
       "Version": "003",
+      "Id": "f7c735d4-9bca-44e0-a7fe-f14323ee97ca",
+      "Name": "last-hour-dist-energy",
+      "CreatedByNodeName": "derived-generator",
+      "Strategy": "rolling-dist-energy",
+      "InputChannelNames": [
+        "dist-flow",
+        "dist-swt",
+        "dist-rwt"
+      ],
+      "OutputUnit": "WattHours",
+      "OutputQuantity": "Energy",
+      "EmissionMethod": "Periodic",
+      "EmitPeriodS": 60,
+      "DisplayName": "Last Hour Distribution Energy Wh",
+      "TerminalAssetAlias": "d1.isone.ct.newhaven.willow1.ta"
+    },
+    {
+      "TypeName": "derived.channel.gt",
+      "Version": "003",
       "Id": "8efe529b-53c4-41bc-9421-a5e209a9f009",
       "Name": "zone1-main-heat-call",
       "CreatedByNodeName": "derived-generator",
@@ -2741,9 +2760,9 @@
     },
     "Backup": {
       "TypeName": "gw.boiler.backup",
-      "Version": "000",
+      "Version": "001",
       "FailsafeRelayName": "hp-failsafe-relay",
-      "AquastatCtrlRelayName": "aquastat-ctrl-relay",
+      "InterceptRelayName": "aquastat-ctrl-relay",
       "InService": true
     },
     "PrimaryFlowSource": "DerivedSiegSum",

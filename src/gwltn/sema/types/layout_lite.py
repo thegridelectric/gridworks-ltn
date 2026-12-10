@@ -6,12 +6,13 @@ from gwltn.sema.property_format import UTCMilliseconds
 from gwltn.sema.property_format import UUID4Str
 from gwltn.sema.types.data_channel_gt import DataChannelGt
 from gwltn.sema.types.derived_channel_gt import DerivedChannelGt
+from gwltn.sema.types.residential_tou_tariff import ResidentialTouTariff
 from gwltn.sema.types.spaceheat_node_gt import SpaceheatNodeGt
 from gwltn.sema.types.state_machine import StateMachine
 
 
 class LayoutLite(SemaType):
-    """Sema: https://schemas.electricity.works/types/layout.lite/013"""
+    """Sema: https://schemas.electricity.works/types/layout.lite/015"""
 
     from_g_node_alias: LeftRightDot
     created_ms: UTCMilliseconds
@@ -23,8 +24,9 @@ class LayoutLite(SemaType):
     data_channels: list[DataChannelGt]
     derived_channels: list[DerivedChannelGt]
     state_machines: list[StateMachine]
+    tariff: ResidentialTouTariff
     type_name: Literal["layout.lite"] = "layout.lite"
-    version: Literal["013"] = "013"
+    version: Literal["015"] = "015"
 
     @model_validator(mode="after")
     def check_axiom_1(self) -> "LayoutLite":

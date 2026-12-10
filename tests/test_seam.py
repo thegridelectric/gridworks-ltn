@@ -29,7 +29,7 @@ from gwbase.transport_encoding import (
 from paho.mqtt.enums import CallbackAPIVersion
 
 from gwltn.config import GwltnSettings
-from gwltn.layout import load_layout
+from gwltn.layout import load_layout, load_operational_params
 from gwltn.ltn_actor import LtnActor
 from gwltn.market import market_slot_name
 from gwltn.sema.base import SemaType
@@ -88,8 +88,10 @@ def willow_layout_lite() -> LayoutLite:
         CONFIG / "gw.house0.willow.layout.json",
         CONFIG / "gw.house0.willow.operational.params.json",
     )
+    ops = load_operational_params(CONFIG / "gw.house0.willow.operational.params.json")
     return LayoutLite(
         from_g_node_alias=layout.scada_alias,
+        tariff=ops.tariff,
         hardware_layout_type_name=layout.layout_type_name,
         zone_list=layout.zone_list,
         critical_zone_list=layout.critical_zone_list,
@@ -152,7 +154,7 @@ def refusal(alias: str, start_s: int) -> FloRefusal:
 
 def held_request(alias: str, start_s: int) -> FloParams:
     """The sample flo.params, re-addressed to this bidder and slot."""
-    sample = Path(__file__).parents[1] / "src/gwltn/sema/samples/flo.params.002.json"
+    sample = Path(__file__).parents[1] / "src/gwltn/sema/samples/flo.params.005.json"
     d = json.loads(sample.read_text())
     d["GNodeAlias"] = alias
     d["StartUnixS"] = start_s

@@ -7,6 +7,9 @@ LTN_NODE_NAME = "ltn"
 contract heartbeat and the `Node` of every glitch it raises."""
 
 STORE_COLD_PIPE = "store-cold-pipe"
+LAST_HOUR_DIST_ENERGY = "last-hour-dist-energy"
+"""The scada's derived channel of the distribution energy delivered in
+the finished hour, in Wh; the load regression's history."""
 HP_SCADA_OPS_RELAY = "hp-scada-ops-relay"
 
 BUFFER_DEPTH_CHANNELS: tuple[str, str, str] = (

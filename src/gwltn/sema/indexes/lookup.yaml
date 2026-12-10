@@ -40,10 +40,10 @@ types:
     versions:
       '002': definitions/types/channel.readings/002.yaml
   cop.curve:
-    latest_version: '000'
+    latest_version: '001'
     versioning_strategy: literal
     versions:
-      '000': definitions/types/cop.curve/000.yaml
+      '001': definitions/types/cop.curve/001.yaml
   dac.output.config:
     latest_version: '000'
     versioning_strategy: literal
@@ -90,10 +90,10 @@ types:
     versions:
       '000': definitions/types/flo.optimal.path/000.yaml
   flo.params:
-    latest_version: '002'
+    latest_version: '005'
     versioning_strategy: literal
     versions:
-      '002': definitions/types/flo.params/002.yaml
+      '005': definitions/types/flo.params/005.yaml
   flo.path.penalties.bruce:
     latest_version: '000'
     versioning_strategy: literal
@@ -125,10 +125,10 @@ types:
     versions:
       '000': definitions/types/flo.tuning.alice/000.yaml
   flo.tuning.bruce:
-    latest_version: '001'
+    latest_version: '003'
     versioning_strategy: literal
     versions:
-      '001': definitions/types/flo.tuning.bruce/001.yaml
+      '003': definitions/types/flo.tuning.bruce/003.yaml
   fsm.atomic.report:
     latest_version: '001'
     versioning_strategy: literal
@@ -159,6 +159,11 @@ types:
     versioning_strategy: literal
     versions:
       '000': definitions/types/gpio.sensor.component.gt/000.yaml
+  gregorian.holiday:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/gregorian.holiday/000.yaml
   gridworks.event.comm.mqtt.connect:
     latest_version: '001'
     versioning_strategy: literal
@@ -200,10 +205,10 @@ types:
     versions:
       '001': definitions/types/gridworks.header/001.yaml
   gw.boiler.backup:
-    latest_version: '000'
+    latest_version: '001'
     versioning_strategy: literal
     versions:
-      '000': definitions/types/gw.boiler.backup/000.yaml
+      '001': definitions/types/gw.boiler.backup/001.yaml
   gw.circulator:
     latest_version: '000'
     versioning_strategy: literal
@@ -284,11 +289,6 @@ types:
     versioning_strategy: literal
     versions:
       '000': definitions/types/gw.state.machine/000.yaml
-  gw.tou.tariff:
-    latest_version: '000'
-    versioning_strategy: literal
-    versions:
-      '000': definitions/types/gw.tou.tariff/000.yaml
   gw.tou.window:
     latest_version: '000'
     versioning_strategy: literal
@@ -470,10 +470,10 @@ types:
     versions:
       '000': definitions/types/latest.price/000.yaml
   layout.lite:
-    latest_version: '013'
+    latest_version: '015'
     versioning_strategy: literal
     versions:
-      '013': definitions/types/layout.lite/013.yaml
+      '015': definitions/types/layout.lite/015.yaml
   machine.states:
     latest_version: '000'
     versioning_strategy: literal
@@ -524,6 +524,11 @@ types:
     versioning_strategy: literal
     versions:
       '004': definitions/types/report.event/004.yaml
+  residential.tou.tariff:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/residential.tou.tariff/000.yaml
   scada.board.component.gt:
     latest_version: '000'
     versioning_strategy: literal
@@ -599,6 +604,21 @@ types:
     versioning_strategy: literal
     versions:
       '000': definitions/types/ta.deed/000.yaml
+  tou.delivery.price:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/tou.delivery.price/000.yaml
+  tou.period.schedule:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/tou.period.schedule/000.yaml
+  tou.season:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/tou.season/000.yaml
   web.server.component.gt:
     latest_version: '001'
     versioning_strategy: literal
@@ -630,6 +650,11 @@ enums:
   day.of.week:
     enum_type: literal
     schema: definitions/enums/day.of.week/000.yaml
+  electric.utility:
+    enum_type: versioned
+    latest_version: '000'
+    versions:
+      '000': definitions/enums/electric.utility/000.yaml
   flo.refusal.reason:
     enum_type: versioned
     latest_version: '000'
@@ -748,6 +773,11 @@ enums:
     latest_version: '000'
     versions:
       '000': definitions/enums/gw2.lc.top.state/000.yaml
+  holiday.observance:
+    enum_type: versioned
+    latest_version: '000'
+    versions:
+      '000': definitions/enums/holiday.observance/000.yaml
   hz.calc.method:
     enum_type: versioned
     latest_version: '001'
@@ -845,6 +875,11 @@ enums:
     latest_version: '000'
     versions:
       '000': definitions/enums/thermostat.kind/000.yaml
+  tou.period:
+    enum_type: versioned
+    latest_version: '000'
+    versions:
+      '000': definitions/enums/tou.period/000.yaml
   zone.setpoint.source:
     enum_type: versioned
     latest_version: '000'
@@ -855,11 +890,16 @@ formats:
   git.commit: definitions/formats/git.commit.yaml
   handle.name: definitions/formats/handle.name.yaml
   hh.mm: definitions/formats/hh.mm.yaml
+  https.url: definitions/formats/https.url.yaml
   iana.timezone.str: definitions/formats/iana.timezone.str.yaml
+  iso.date: definitions/formats/iso.date.yaml
   left.right.dot: definitions/formats/left.right.dot.yaml
   lowercase.token: definitions/formats/lowercase.token.yaml
   mac.address: definitions/formats/mac.address.yaml
   market.slot.name: definitions/formats/market.slot.name.yaml
+  month.day: definitions/formats/month.day.yaml
+  month.number: definitions/formats/month.number.yaml
+  month.weekday.ordinal: definitions/formats/month.weekday.ordinal.yaml
   non.empty.string: definitions/formats/non.empty.string.yaml
   non.negative.int: definitions/formats/non.negative.int.yaml
   pascal.case: definitions/formats/pascal.case.yaml

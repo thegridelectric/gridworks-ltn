@@ -3,11 +3,9 @@ import json
 import random
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
 from logging import Logger
 from typing import Callable, Optional
-
-import pytz
 
 from gwltn.config import GwltnSettings
 from gwltn.sema.base import SemaType
@@ -58,18 +56,19 @@ class LtnContractHandler:
         settings: GwltnSettings,
         logger: Logger,
         send_to_scada: Callable[[SemaType], None],
+        timezone: tzinfo,
     ):
         """`node_name` is the LTN's spaceheat node, the `FromNode` of every
         heartbeat; `scada_alias` the scada every contract is with.
         `send_to_scada` is the LTN's one send to its scada; it is safe
-        from any thread."""
+        from any thread. `timezone` is the house's zone, the tariff's."""
         self.settings = settings
         self.node_name = node_name
         self.scada_alias = scada_alias
         self.logger = logger
         self.send_to_scada = send_to_scada
         self._stop_requested = False
-        self.timezone = pytz.timezone(self.settings.timezone_str)
+        self.timezone = timezone
         self.contract_file = self.settings.data_path / "slow_dispatch_contract.json"
         self.next_contract_energy_wh: Optional[int] = None
         self.energy_used_wh: float = 0

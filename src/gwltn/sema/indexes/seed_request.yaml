@@ -3,10 +3,94 @@
 # regenerated with scripts/regen_sema_snapshot.sh. The LTN shares the
 # scada's wire, so each pin equals the scada's (gridworks-scada
 # packages/gridworks-scada-protocol/sema_seed_request.yaml). Formats arrive
-# through dependencies. The layout and operational-params words are
-# staging, so the build allows staged words.
+# through dependencies.
+#
+# The layout and operational-params vocabulary is staging until it
+# stabilizes against the installed fleet, so this is a dev-only snapshot:
+# `staging.allow` names every staging word the closure reaches, and a word
+# leaves the list when it is published.
 #
 # Local class names drop a leading gw0./gw1./gw2./gw. segment.
+
+package_name: gwltn
+vendor_dir: sema
+
+staging:
+  allow:
+    - ads.channel.config
+    - ads111x.based.component.gt
+    - ads111x.based.device.type.gt
+    - capture.tuning
+    - dac.output.config
+    - device.component.gt
+    - egauge.register.config
+    - electric.meter.channel.config
+    - electric.meter.component.gt
+    - electric.meter.device.type.gt
+    - gpio.relay.component.gt
+    - gpio.sense.mode
+    - gpio.sensor.component.gt
+    - gw.circulator
+    - gw.circulator.role
+    - gw.dispatch.hold
+    - gw.element.backup
+    - gw.house0.family.params
+    - gw.house0.layout
+    - gw.house0.no.sieg
+    - gw.house0.no.sieg.family.params
+    - gw.hydronic
+    - gw.native.gpio.pin
+    - gw.nolan.family.params
+    - gw.nolan.layout
+    - gw.operational.params
+    - gw.primary.flow.source
+    - gw.primary.pump.owner
+    - gw.refrigerant.cycle
+    - gw.water.store
+    - gw.zone.emitter.type
+    - gw1.hvac.zone
+    - gw1.scada.device.type.gt
+    - gw1.zone.call.circuit
+    - gw1.zone.thermostat
+    - heating.curve
+    - hp.control.box.device.type.gt
+    - hp.device.type.gt
+    - hubitat.component.gt
+    - hubitat.poller.component.gt
+    - hubitat.poller.gt
+    - i2c.adc.channel
+    - i2c.adc.type
+    - i2c.bus
+    - i2c.ct.interface.capability
+    - i2c.dac.capability
+    - i2c.dac.channel
+    - i2c.dac.output.component.gt
+    - i2c.dac.type
+    - i2c.expander
+    - i2c.expander.type
+    - i2c.mux
+    - i2c.mux.type
+    - i2c.relay.capability
+    - i2c.relay.component.gt
+    - i2c.thermistor.channel.config
+    - i2c.thermistor.interface.capability
+    - i2c.thermistor.reader.component.gt
+    - maker.api.attribute.gt
+    - pico.btu.meter.component.gt
+    - pico.flow.module.component.gt
+    - pico.tank.module.component.gt
+    - relay.control.config
+    - scada.board.component.gt
+    - sieg.loop.strategy
+    - sim.pico.btu.meter.component.gt
+    - sim.pico.flow.module.component.gt
+    - sim.pico.tank.module.component.gt
+    - sim.sensor.component.gt
+    - thermistor.data.method
+    - thermostat.kind
+    - web.server.component.gt
+    - zero.ten.power.on
+    - zone.setpoint.source
 
 local_names:
   strip_prefixes: [gw0, gw1, gw2, gw]
@@ -35,7 +119,7 @@ initial_targets:
       versions: ["001"]
     # what the scada says to the LTN
     layout.lite:
-      versions: ["013"]
+      versions: ["015"]
     ta.deed:
       versions: ["000"]
     gw.house.operating.status:
@@ -66,7 +150,7 @@ initial_targets:
     send.layout:
       versions: ["001"]
     flo.params:
-      versions: ["002"]
+      versions: ["005"]
     gw.price.forecast:
       versions: ["000"]
     flo.recommendation:

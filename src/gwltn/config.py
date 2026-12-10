@@ -50,7 +50,6 @@ class GwltnSettings(GNodeSettings):
     )
     data_path: Path = Field(default_factory=lambda: data_dir(SERVICE_NAME))
 
-    timezone_str: str = "America/New_York"
     save_events: bool = False
     fuel_substitution: bool = False
     fuel_sub_usd_per_mwh: int = 490  # hack until we account for COP etc

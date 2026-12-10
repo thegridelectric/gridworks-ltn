@@ -2,6 +2,7 @@ enums:
   base.g.node.class: base.g.node.class
   change.relay.state: change.relay.state
   day.of.week: day.of.week
+  electric.utility: electric.utility
   flo.refusal.reason: flo.refusal.reason
   fsm.report.type: fsm.report.type
   g.node.status: g.node.status
@@ -26,6 +27,7 @@ enums:
   gw1.slow.dispatch.contract.status: slow.dispatch.contract.status
   gw1.unit: unit
   gw2.lc.top.state: lc.top.state
+  holiday.observance: holiday.observance
   hz.calc.method: hz.calc.method
   i2c.adc.channel: i2c.adc.channel
   i2c.adc.type: i2c.adc.type
@@ -47,6 +49,7 @@ enums:
   temp.calc.method: temp.calc.method
   thermistor.data.method: thermistor.data.method
   thermostat.kind: thermostat.kind
+  tou.period: tou.period
   zone.setpoint.source: zone.setpoint.source
 types:
   ads.channel.config: ads.channel.config
@@ -79,6 +82,7 @@ types:
   glitch: glitch
   gpio.relay.component.gt: gpio.relay.component.gt
   gpio.sensor.component.gt: gpio.sensor.component.gt
+  gregorian.holiday: gregorian.holiday
   gridworks.ack: gridworks.ack
   gridworks.event.comm.mqtt.connect: gridworks.event.comm.mqtt.connect
   gridworks.event.comm.mqtt.disconnect: gridworks.event.comm.mqtt.disconnect
@@ -107,7 +111,6 @@ types:
   gw.price.forecast: price.forecast
   gw.scada.commit: scada.commit
   gw.state.machine: state.machine
-  gw.tou.tariff: tou.tariff
   gw.tou.window: tou.window
   gw.water.store: water.store
   gw.weather.channel.gt: weather.channel.gt
@@ -155,6 +158,7 @@ types:
   relay.control.config: relay.control.config
   report: report
   report.event: report.event
+  residential.tou.tariff: residential.tou.tariff
   scada.board.component.gt: scada.board.component.gt
   send.layout: send.layout
   sim.pico.btu.meter.component.gt: sim.pico.btu.meter.component.gt
@@ -170,5 +174,8 @@ types:
   spaceheat.node.gt: spaceheat.node.gt
   spaceheat.telemetry.quantity.projection: spaceheat.telemetry.quantity.projection
   ta.deed: ta.deed
+  tou.delivery.price: tou.delivery.price
+  tou.period.schedule: tou.period.schedule
+  tou.season: tou.season
   web.server.component.gt: web.server.component.gt
   zero.ten.power.on: zero.ten.power.on
